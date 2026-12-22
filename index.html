@@ -73,7 +73,7 @@
   .won { display: grid; grid-template-columns: 1.28fr 1fr 1fr; gap: 11px; text-align: center; margin: 14px 0 22px; } .won > div { padding: 14px 4px 10px;  } .won b { display: block; font-size: clamp(14px, 4vw, 20px); line-height: 1.05; margin-top: 10px; } .won small { display: block; color: #fffdf2; opacity: .9; font-size: 15px; line-height: 1.15; margin-top: 4px; }
   .graph { padding: 14px 12px 12px; margin: 0 0 20px; background: var(--card); } .g-all { --card: #431a6e; --rim: #b98af4; } .g-fast { --card: #0a4a58; --rim: #5fd8e0; } .g-each { --card: #1f3488; --rim: #7fa0ff; } .g-right { --card: #7a2c18; --rim: #ff9a5a; }
   .graph h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 24px; line-height: 1.1; } .g-right h3 b { font-size: 31px !important; } .graph h3 b { color: var(--gold); font-size: 38px; line-height: .9; text-shadow: 2px 3px var(--ink); } .graph p { margin: 6px 0 12px; font-size: 17px; line-height: 1.25; color: #f4ecdc; } .graph p.key { margin: 10px 0 0; font-size: 15px; opacity: .85; }
-  .bell { display: block; width: 100%; height: auto; } .bell text { font-size: 15px; fill: #f4ecdc; } .bell .num { fill: #fffdf2; font-weight: 700; } .bell .in { fill: #0b0b1c; font-weight: 700; } .bell .dimin { fill: #fffdf2; } .bell .tiny { font-size: 13px; } .bell .tagt { fill: #0b0b1c; font-weight: 700; font-size: 18px; }
+  .bell { display: block; width: 100%; height: auto; } .bell text { font-size: 17px; fill: #f4ecdc; } .bell .num { fill: #fffdf2; font-weight: 700; } .bell .in { fill: #0b0b1c; font-weight: 700; } .bell .tiny { font-size: 15.5px; } .bell .me { fill: var(--gold); font-size: 18px; } .bell .miss { fill: #ff9aa4; font-weight: 700; } .bell .tagt { fill: #0b0b1c; font-weight: 700; font-size: 20px; }
   .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; text-align: center; } .facts div { background: #0000004a; padding: 7px 3px; } .facts b { display: block; font-size: 21px; line-height: 1.1; color: var(--rim); } .facts small { display: block; font-size: 14px; line-height: 1.15; margin-top: 2px; } .fine { font-size: 15px; line-height: 1.25; color: var(--muted); margin: 6px 0 18px !important; }
   .athome .hostbox, .playing .hostbox { display: none; } .athome header { margin: 10px 3px 12px; }
   .tile p { margin: 6px 0 14px; }
@@ -103,6 +103,11 @@
   .toast { position: fixed; left: 50%; bottom: 18px; z-index: 34; width: max-content; max-width: calc(100vw - 40px); transform: translateX(-50%); background: #7a5414; padding: 8px 14px; font-weight: 700; }
   /* end */
   .big { font-size: 72px; font-weight: 700; color: var(--gold); text-align: center; line-height: 1; text-shadow: 3px 4px var(--ink); } #grid { font-size: 24px; text-align: center; letter-spacing: 3px; margin: 12px 0; line-height: 1.4; } #recap { list-style: none; margin-top: 8px; } #recap li { padding: 9px 0; border-top: 1px solid var(--line); line-height: 1.3; } #recap li b { color: var(--good); } #recap li.no b { color: var(--bad); }
+  /* the results wear the same gold frame as the question card, and each block inside gets a dark line and a bright one */
+  #end .tile { border: 5px solid var(--gilt); box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 3px var(--gilt2), 0 10px 18px 3px #00000080; margin: 3px 3px 24px; padding: 3px; }
+  #end .art { border-bottom: 3px solid var(--ink); } #end .won > div, #end .graph { border: 3px solid var(--ink); outline: 3px solid var(--rim); box-shadow: inset 0 4px 0 #ffffff26, inset 0 -4px 0 #00000040; } #end .won { gap: 14px; margin: 14px 3px 24px; } #end .graph { margin: 0 3px 24px; } #end .facts div { border: 2px solid var(--ink); }
+  #end .btn { border: 3px solid var(--ink); outline: 3px solid var(--cream); box-shadow: inset 0 4px 0 #ffffff40, inset 0 -5px 0 #00000045; margin: 3px; width: calc(100% - 6px); } #end .btn.quiet { outline-color: #a9b0cc; } #end .btn:focus-visible { outline: 3px solid var(--gold) !important; outline-offset: 0 !important; }
+  @media (max-width: 480px) { #end .tile > .in { padding: 12px 8px; } #end .graph { padding: 12px 9px 10px; } #end .won { gap: 11px; } }
   footer { font-size: 13px; text-align: center; padding: 4px; color: var(--cream); } footer small { display: block; font-size: 8px; line-height: 1.2; opacity: .3; } footer span { text-shadow: 1px 1px var(--ink); } footer a { color: inherit; }
   @media (max-height: 640px) { .playing header { display: none; } } @media (max-width: 480px) { body { padding: 10px 10px 24px; } .tile > .in { padding: 14px; } .art { height: 64px; } .playing footer { display: none; } }
   @media (prefers-reduced-motion: reduce) { #hDaily::before, #hDaily::after, #popup[open], .clock.late { animation: none; } .melt #qText i { animation: none; } }
@@ -163,7 +168,7 @@
 <script src="art.js?v=dbf862cc"></script>
 <script src="paint.js?v=909e35e9"></script>
 <script src="sprites.js?v=86351287"></script>
-<script src="rewards.js?v=ef420d79"></script>
+<script src="rewards.js?v=8e0d1cc4"></script>
 <script src="sounds.js?v=c2420676"></script>
 <script src="game.js?v=993377f7"></script>
 <script src="gallery.js?v=811f9a83"></script>
