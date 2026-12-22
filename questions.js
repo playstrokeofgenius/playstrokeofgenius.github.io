@@ -1232,6 +1232,7 @@ mus: `
 4|Which Beatle was the youngest?|George (Harrison)
 4|Which instrument usually has 47 strings and seven pedals?|harp/concert harp/pedal harp
 4|What was the first music video ever played on MTV?|Video Killed the Radio Star
+4|Which pop star's real name is Peter Hernandez?|(Bruno) Mars
 `,
 spo: `
 1|How many points is a basketball free throw worth?|1
@@ -1373,6 +1374,7 @@ spo: `
 3|What sport has been played on the Moon?|golf
 4|Which country has played in every men's soccer World Cup?|Brazil
 4|Which country was curling invented in?|Scotland
+4|What state is NFL star Christian McCaffrey from?|Colorado
 `,
 brd: `
 1|Which company has a logo of golden arches?|McDonald's

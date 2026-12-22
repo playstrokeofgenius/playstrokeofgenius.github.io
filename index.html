@@ -64,8 +64,8 @@
   /* the painting of the day */
   #hung { position: relative; display: block; font: inherit; color: #fffff7; width: calc(100% - 14px); height: clamp(92px, 26vw, 116px); margin: 0 7px 34px; padding: 0; overflow: visible; cursor: pointer; background: var(--ink); border: 4px solid var(--ink); box-shadow: 0 0 0 4px #fff3c4, 0 0 0 7px var(--ink), 0 12px 0 4px #5a1a2c, 0 12px 0 7px var(--ink); } #hung:active { transform: translateY(8px); box-shadow: 0 0 0 4px #fff3c4, 0 0 0 7px var(--ink), 0 4px 0 4px #5a1a2c, 0 4px 0 7px var(--ink); } #hung:hover { filter: brightness(1.08); }
   #hung img { display: block; width: 100%; height: 100%; object-fit: cover; } #hung small { position: absolute; right: 6px; top: 6px; background: var(--ink); color: #ffe08a; font-size: 14px; line-height: 1.15; padding: 3px 7px; } #hung b { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); background: var(--ink); font-size: clamp(14px, 4.1vw, 20px); line-height: 1.1; padding: 4px 8px; white-space: nowrap; }
-  #popup { margin: auto; width: min(calc(100vw - 20px), 620px); max-height: calc(100dvh - 20px); overflow: auto; background: #1a1238; color: var(--cream); border: 0; padding: 16px; text-align: center; } #popup::backdrop { background: #05060fd9; } #popup[open] { animation: popin .22s steps(5); } @keyframes popin { from { transform: scale(.55); } }
-  #popArt { display: block; margin: 0 auto; max-width: 100%; max-height: min(56dvh, 560px); cursor: pointer; } #popHint { margin: 10px 0 0; font-size: 16px; color: #ffe08a; } #popText { margin: 8px 0 14px; } #popText p { color: var(--muted); font-size: 17px; line-height: 1.25; margin-top: 4px; } .popnav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 12px 0 10px; }
+  #popup { margin: auto; width: min(calc(100vw - 20px), 620px); max-height: calc(100dvh - 20px); overflow: auto; scrollbar-width: none; background: #1a1238; color: var(--cream); border: 0; padding: 16px; text-align: center; } #popup::backdrop { background: #05060fd9; } #popup[open] { animation: popin .22s steps(5); } @keyframes popin { from { transform: scale(.55); } }
+  #popArt { display: block; margin: 0 auto; max-width: 100%; max-height: min(560px, 100dvh - 300px); cursor: pointer; } @media (max-width: 480px) { #popArt { max-height: min(560px, 100dvh - 330px); } } @media (max-width: 350px) { #popArt { max-height: min(560px, 100dvh - 376px); } } #popSwap { margin-bottom: 10px; } #popHint { margin: 10px 0 0; font-size: 16px; color: #ffe08a; } #popText { margin: 8px 0 14px; } #popText p { color: var(--muted); font-size: 17px; line-height: 1.25; margin-top: 4px; }
   .c-fire { background: #b27a12; --rim: #ffd95a; } .c-fire small, .c-fire b { text-shadow: 1px 2px var(--ink); } .c-crown { background: #1d469e; --rim: #86b4ff; } .c-bolt { background: #96202c; --rim: #ff8f86; }
   #combo, #liveScore { white-space: nowrap; } .badge { font-size: 13px !important; } .ico { image-rendering: pixelated; display: inline-block; vertical-align: middle; }
   .casehead { display: flex; justify-content: space-between; align-items: center; } #caseTop { font: inherit; font-size: 17px; color: var(--cream); background: #0000004a; border: 0; min-height: 40px; padding: 2px 14px; cursor: pointer; }
@@ -152,11 +152,11 @@
   </main>
   <footer><small>All paintings and prints here are in the public domain</small></footer>
 </div>
-<dialog id="popup" aria-label="Painting"><canvas id="popArt" role="img"></canvas><p id="popHint"></p><div id="popText"></div><button class="btn" id="popSwap"></button><div class="popnav"><button class="btn quiet" id="popPrev">Back</button><span id="popCount"></span><button class="btn quiet" id="popNext">Next</button></div><button class="btn quiet" id="popClose">Close</button></dialog>
+<dialog id="popup" aria-label="Painting"><canvas id="popArt" role="img"></canvas><p id="popHint"></p><div id="popText"></div><button class="btn" id="popSwap"></button><button class="btn quiet" id="popClose">Close</button></dialog>
 <script src="base.js?v=67861eaa"></script>
 <script src="config.js?v=67aabb9f"></script>
-<script src="questions.js?v=54d20170"></script>
-<script src="picks.js?v=6045853c"></script>
+<script src="questions.js?v=7a956be1"></script>
+<script src="picks.js?v=3a09be06"></script>
 <script src="engine.js?v=9810cb50"></script>
 <script src="fonts.js?v=a80aaeee"></script>
 <script src="voice.js?v=a86b8af7"></script>
@@ -166,7 +166,7 @@
 <script src="rewards.js?v=51a7a114"></script>
 <script src="sounds.js?v=c2420676"></script>
 <script src="game.js?v=fee26a22"></script>
-<script src="gallery.js?v=0d58480b"></script>
+<script src="gallery.js?v=811f9a83"></script>
 <script>hang(); Promise.all([loadArt(), loadStrips()]).then(() => { requestAnimationFrame(drawStage); });</script>
 </body>
 </html>

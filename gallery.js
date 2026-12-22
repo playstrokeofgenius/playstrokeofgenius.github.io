@@ -1,8 +1,8 @@
-// The 30 paintings. One hangs on the home page each day. Tap it to expand, tap again to turn it to pixels.
+// The 30 paintings. One hangs on the home page each day, and only that one can be opened. Tap it to expand, tap again to turn it to pixels.
 // All are public domain. Files are paintings/<key>.jpg (the real one) and paintings/<key>-px.png (the pixel one).
 const PAINTINGS = [
-  ["starry", "The Starry Night", "Vincent van Gogh", "1889", "Museum of Modern Art, New York", 0.25], ["mona", "Mona Lisa", "Leonardo da Vinci", "about 1503", "The Louvre, Paris", 0.24], ["wave", "The Great Wave off Kanagawa", "Katsushika Hokusai", "about 1831", "Woodblock print, many museums", 0.42],
-  ["pearl", "Girl with a Pearl Earring", "Johannes Vermeer", "about 1665", "Mauritshuis, The Hague", 0.4], ["cafe", "Café Terrace at Night", "Vincent van Gogh", "1888", "Kröller-Müller Museum, Otterlo", 0.55], ["kiss", "The Kiss", "Gustav Klimt", "1908", "Belvedere, Vienna", 0.14],
+  ["starry", "The Starry Night", "Vincent van Gogh", "1889", "Museum of Modern Art, New York", 0.25], ["pearl", "Girl with a Pearl Earring", "Johannes Vermeer", "about 1665", "Mauritshuis, The Hague", 0.4], ["wave", "The Great Wave off Kanagawa", "Katsushika Hokusai", "about 1831", "Woodblock print, many museums", 0.42],
+  ["mona", "Mona Lisa", "Leonardo da Vinci", "about 1503", "The Louvre, Paris", 0.24], ["cafe", "Café Terrace at Night", "Vincent van Gogh", "1888", "Kröller-Müller Museum, Otterlo", 0.55], ["kiss", "The Kiss", "Gustav Klimt", "1908", "Belvedere, Vienna", 0.14],
   ["delaware", "Washington Crossing the Delaware", "Emanuel Leutze", "1851", "The Met, New York", 0.42], ["sunflowers", "Sunflowers", "Vincent van Gogh", "1888", "National Gallery, London", 0.35], ["wanderer", "Wanderer above the Sea of Fog", "Caspar David Friedrich", "about 1818", "Hamburger Kunsthalle", 0.4],
   ["jatte", "A Sunday on La Grande Jatte", "Georges Seurat", "1884 to 1886", "Art Institute of Chicago", 0.45], ["scream", "The Scream", "Edvard Munch", "1893", "National Museum, Oslo", 0.64], ["redfuji", "Fine Wind, Clear Morning", "Katsushika Hokusai", "about 1831", "Woodblock print, many museums", 0.45],
   ["supper", "The Last Supper", "Leonardo da Vinci", "1490s", "Santa Maria delle Grazie, Milan", 0.58], ["vincent", "Self-Portrait", "Vincent van Gogh", "1887", "Art Institute of Chicago", 0.38], ["hunters", "The Hunters in the Snow", "Pieter Bruegel the Elder", "1565", "Kunsthistorisches Museum, Vienna", 0.6],
@@ -27,11 +27,10 @@ let popAt = 0, popPixel = false, popRun = 0, art = null;
 const popWords = () => { const [, title] = PAINTINGS[popAt]; $("popSwap").textContent = popPixel ? "Bring back the paint" : "Pixelate it"; $("popHint").textContent = popPixel ? "Tap the painting to bring it back" : "Tap the painting to pixelate it"; $("popArt").setAttribute("aria-label", `${title}, ${popPixel ? "pixel version" : "the real painting"}`); };
 async function showPainting(n) {
   popAt = (n + N_P) % N_P; popPixel = false; const [k, title, artist, year, place] = PAINTINGS[popAt], run = ++popRun, c = $("popArt"), x = c.getContext("2d");
-  $("popText").innerHTML = `<h2>${esc(title)}</h2><p>${esc(artist)}, ${year}<br>${esc(place)}</p>`; $("popCount").textContent = `${popAt + 1} of ${N_P}`; popWords(); art = null;
-  let real, px; try { [real, px] = await Promise.all([pic(`paintings/${k}.jpg`), pic(`paintings/${k}-px.png`)]); } catch { if (run === popRun) $("popHint").textContent = "This one did not load. Try another."; return; }
+  $("popText").innerHTML = `<h2>${esc(title)}</h2><p>${esc(artist)}, ${year}<br>${esc(place)}</p>`; popWords(); art = null;
+  let real, px; try { [real, px] = await Promise.all([pic(`paintings/${k}.jpg`), pic(`paintings/${k}-px.png`)]); } catch { if (run === popRun) $("popHint").textContent = "The painting did not load. Close this and tap it again."; return; }
   if (run !== popRun) return; const w = px.naturalWidth, h = px.naturalHeight, s = Math.max(3, Math.round(640 / Math.max(w, h))); c.width = w * s; c.height = h * s; x.drawImage(real, 0, 0, c.width, c.height);
   const small = document.createElement("canvas"); small.width = w; small.height = h; const sx = small.getContext("2d", { willReadFrequently: true }); sx.drawImage(px, 0, 0); art = { real, px, w, h, s, small, sx, base: sx.getImageData(0, 0, w, h) };
-  for (const d of [1, -1]) pic(`paintings/${PAINTINGS[(popAt + d + N_P) % N_P][0]}.jpg`).catch(() => {});
 }
 // every 4 by 4 patch of pixels takes its turn: it swells into one flat block of color, splits into four, then settles
 function pixelate(fx = .5, fy = .5) {
@@ -61,8 +60,8 @@ function shimmer(run) {
   })(t0);
 }
 $("hung").onclick = () => { $("popup").showModal(); showPainting(ofDay()); $("popSwap").focus({ preventScroll: true }); };
-$("popNext").onclick = () => showPainting(popAt + 1); $("popPrev").onclick = () => showPainting(popAt - 1); $("popSwap").onclick = () => pixelate();
+$("popSwap").onclick = () => pixelate();
 $("popArt").onclick = e => { const r = $("popArt").getBoundingClientRect(); pixelate((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
 $("popClose").onclick = () => $("popup").close(); $("popup").onclick = e => { if (e.target === $("popup")) $("popup").close(); };
-$("popup").addEventListener("close", () => { popRun++; }); $("popup").addEventListener("keydown", e => { if (e.key === "ArrowRight") showPainting(popAt + 1); else if (e.key === "ArrowLeft") showPainting(popAt - 1); });
+$("popup").addEventListener("close", () => { popRun++; });
 hangPainting();
