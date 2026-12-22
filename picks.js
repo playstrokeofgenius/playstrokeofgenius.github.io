@@ -40,21 +40,18 @@ const PICKED = {
    "1qi0rww"
   ],
   "2026-12-22": [
-   "1hmzir6",
-   "531rst",
-   "xfdckz",
-   "jekrcz",
-   "s398r7",
-   "tr5mjg",
-   "1vly3pk",
-   "32k6bl",
-   "12carit",
-   "13lfc1j",
-   "139jkqi",
-   "14q99yu",
-   "1moug0x",
-   "i7rsik",
-   "10c0ky2"
+   "16tkjol",
+   "1h21vmr",
+   "1dqksih",
+   "10tkbss",
+   "jd4196",
+   "1kp4yr9",
+   "1lfomjp",
+   "15b4q4l",
+   "2b36e7",
+   "hh8xhz",
+   "14hyewe",
+   "mznfh8"
   ]
  }
 };

@@ -1375,6 +1375,7 @@ spo: `
 4|Which country has played in every men's soccer World Cup?|Brazil
 4|Which country was curling invented in?|Scotland
 4|What state is NFL star Christian McCaffrey from?|Colorado
+3|In football, what is the name for a kickoff that goes into the end zone and isn't returned?|touchback/touch back/a touchback
 `,
 brd: `
 1|Which company has a logo of golden arches?|McDonald's

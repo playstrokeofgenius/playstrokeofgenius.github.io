@@ -1,5 +1,5 @@
 // Picks questions from the bank using the settings in config.js.
-const LEVEL_NAMES = ["", "Warm-up", "Easy", "Medium", "Hard", "Brutal"], ROUND = 15;
+const LEVEL_NAMES = ["", "Warm-up", "Easy", "Medium", "Hard", "Brutal"], ROUND = 12;
 const qid = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 const NUMW = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
 const TENS = { thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
@@ -58,9 +58,9 @@ function cleanConfig(c = {}) {
   const base = { mix: [15, 30, 32, 16, 7], cats: {} };
   const o = {
     mix: base.mix.map((v, i) => num(c.mix?.[i], 0, 100, v)), order: ["shuffle", "waves"].includes(c.order) ? c.order : "ramp",
-    seconds: num(c.seconds, 5, 60, 20), perColor: num(c.perColor, 1, 5, 4), lives: num(c.lives, 1, 5, 3), golden: num(c.golden, 0, 50, 12), sky: num(c.sky, 0, 6, 1),
+    seconds: num(c.seconds, 5, 60, 15), perColor: Math.min(5, Math.max(1, Math.round((+c.perColor || 2.4) * 10) / 10)), lives: num(c.lives, 1, 5, 3), golden: num(c.golden, 0, 50, 12), sky: num(c.sky, 0, 6, 1),
     man: ["goya", "cigar"].includes(c.man) ? c.man : "scream",
-    right: /^[a-z]+$/.test(c.right || "") ? c.right : "classic", wrong: /^[a-z]+$/.test(c.wrong || "") ? c.wrong : "classic",
+    ...Object.fromEntries(["right", "wrong", "tick", "time", "move"].map(k => [k, /^[a-z]+$/.test(c[k] || "") ? c[k] : ""])), // sound cues, see sounds.js
     logo: /^[a-zA-Z]+$/.test(c.logo || "") ? c.logo : "sixF",
     font: /^[a-z0-9-]+$/.test(c.font || "") ? c.font : "vt323",
     cats: Object.fromEntries(Object.keys(CATS).map(k => [k, num(c.cats?.[k], 0, 5, 3)])), tweaks: {},
@@ -100,36 +100,42 @@ function slots(mix, n = ROUND) {
   raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, n - out.reduce((a, b) => a + b, 0)).forEach(([, i]) => out[i]++);
   return out.flatMap((k, i) => Array(k).fill(i + 1));
 }
-// puts a round in playing order. ramp: easiest to hardest. waves: three sets of 5 that each climb, and each starts a bit harder than the last
+// puts a round in playing order. ramp: easiest to hardest. waves: three sets that each climb, and each starts a bit harder than the last
 // The week gets slightly harder: every two days one question moves up a level, and Monday starts over. It depends only on the date, so it is the same for everyone.
 const WAVES = [
-  [2, 3, 3, 3, 4, 2, 3, 3, 4, 5, 3, 4, 4, 4, 5], // Monday, Tuesday: 2 easy, 6 medium, 5 hard, 2 brutal
-  [2, 3, 3, 3, 4, 2, 3, 4, 4, 5, 3, 4, 4, 4, 5], // Wednesday, Thursday: a medium becomes hard
-  [2, 3, 3, 3, 4, 3, 3, 4, 4, 5, 3, 4, 4, 4, 5], // Friday, Saturday: an easy becomes medium
-  [2, 3, 3, 4, 4, 3, 3, 4, 4, 5, 3, 4, 4, 4, 5], // Sunday: another medium becomes hard
+  [2, 3, 3, 4, 2, 3, 3, 5, 3, 4, 4, 5], // Monday, Tuesday: 2 easy, 5 medium, 3 hard, 2 brutal
+  [2, 3, 3, 4, 2, 3, 4, 5, 3, 4, 4, 5], // Wednesday, Thursday: a medium becomes hard
+  [2, 3, 3, 4, 3, 3, 4, 5, 3, 4, 4, 5], // Friday, Saturday: an easy becomes medium
+  [2, 3, 4, 4, 3, 3, 4, 5, 3, 4, 4, 5], // Sunday: another medium becomes hard
 ];
+// the daily had 15 questions before this day. Those days are still drawn at their old length, so nothing people have already seen comes back too soon
+const WAVES_15 = [[2, 3, 3, 3, 4, 2, 3, 3, 4, 5, 3, 4, 4, 4, 5], [2, 3, 3, 3, 4, 2, 3, 4, 4, 5, 3, 4, 4, 4, 5], [2, 3, 3, 3, 4, 3, 3, 4, 4, 5, 3, 4, 4, 4, 5], [2, 3, 3, 4, 4, 3, 3, 4, 4, 5, 3, 4, 4, 4, 5]];
+const TWELVE_FROM = 34, sizeOf = day => day < TWELVE_FROM ? 15 : ROUND;
 const stepOf = day => Math.floor((day + 2) % 7 / 2); // day 1 was a Thursday
 const harder = (s, step) => { s = [...s]; for (const d of [3, 2, 3].slice(0, step)) { const i = s.lastIndexOf(d); if (i >= 0) s[i]++; } return s; };
 function inOrder(cfg, round, step = 0) {
   if (cfg.order === "shuffle") return round;
-  const up = [...round].sort((a, b) => a.d - b.d); if (cfg.order !== "waves" || up.length !== WAVES[step].length) return up;
-  const out = []; WAVES[step].map((d, i) => [d, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, i], k) => out[i] = up[k]); return out;
+  const up = [...round].sort((a, b) => a.d - b.d), wave = [WAVES, WAVES_15].find(w => w[step].length === up.length); if (cfg.order !== "waves" || !wave) return up;
+  const out = []; wave[step].map((d, i) => [d, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, i], k) => out[i] = up[k]); return out;
 }
-function makeRound(cfg, r, avoid = new Set(), p = pools(cfg), step = 0) {
-  const used = new Set(avoid), count = {}, s = harder(slots(cfg.mix), step);
+function makeRound(cfg, r, avoid = new Set(), p = pools(cfg), step = 0, n = ROUND) {
+  const used = new Set(avoid), count = {}, s = harder(slots(cfg.mix, n), step);
   if (cfg.order === "shuffle") for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; }
   return inOrder(cfg, s.map(d => drawOne(cfg, p, d, r, used, count)), step);
 }
 // everyone gets the same daily, and nothing repeats within two weeks. Days are drawn from the whole bank first, and only then
 // are single questions swapped (turned off, or needed for a day chosen by hand), so one change never reshuffles everything.
 const GAP = 13;
+// Day 34 went live with 15 questions and changed to 12 new ones the same afternoon. The first 15 count as used too, so nobody sees them again too soon.
+const FIRST_34 = ["1hmzir6", "531rst", "xfdckz", "jekrcz", "s398r7", "tr5mjg", "1vly3pk", "32k6bl", "12carit", "13lfc1j", "139jkqi", "14q99yu", "1moug0x", "i7rsik", "10c0ky2"];
+const BY_HAND = new Set(["1kp4yr9"]); // written for one hand-set day. Never drawn for another daily, so adding it moves no other day
 function dailyRounds(cfg, last, seeded, auto = 0) { // auto: a day to draw as if nobody had chosen it
-  const all = pools(cfg, true), good = Object.values(pools(cfg)), drawn = [], out = [];
+  const drop = p => { for (const c in p) p[c] = p[c].map(l => l.filter(q => !BY_HAND.has(q.id))); return p; }, all = drop(pools(cfg, true)), good = Object.values(drop(pools(cfg))), drawn = [], out = [];
   const chosen = d => d !== auto && PICKS.days[d] ? PICKS.days[d].filter(id => BYID.has(id) && !PICKS.off.has(id)) : null;
   for (let d = 1; d <= last; d++) {
-    const step = cfg.order === "waves" ? stepOf(d) : 0;
-    const r = seeded(d * 7919); for (let i = 0; i < 5; i++) r(); const raw = makeRound(cfg, r, new Set(drawn.slice(-GAP).flat()), all, step); drawn.push(raw.map(q => q.id));
-    const mine = chosen(d), taken = new Set(out.slice(-GAP).flat().map(q => q.id)); for (let k = d + 1; k <= d + GAP; k++) (chosen(k) || []).forEach(id => taken.add(id));
+    const step = cfg.order === "waves" ? stepOf(d) : 0, size = sizeOf(d);
+    const r = seeded(d * 7919); for (let i = 0; i < 5; i++) r(); const raw = makeRound(cfg, r, new Set(drawn.slice(-GAP).flat()), all, step, size); drawn.push(raw.map(q => q.id));
+    const mine = chosen(d), taken = new Set(out.slice(-GAP).flat().map(q => q.id)); for (let k = d - GAP; k <= d + GAP; k++) if (k !== d) (chosen(k) || []).forEach(id => taken.add(id)); if (d > 34 && d <= 34 + GAP) FIRST_34.forEach(id => taken.add(id));
     const used = new Set(mine || []), said = new Set((mine || []).map(id => BYID.get(id).show.toLowerCase())); // said: answers already in this round, so no two questions share one
     const fits = q => { const a = (BYID.get(q.id) || q).show.toLowerCase(); return said.has(a) ? false : !!said.add(a); };
     const spare = (q, slot) => { // the same stand-in every time, from the same category and difficulty when there is one
@@ -137,7 +143,7 @@ function dailyRounds(cfg, last, seeded, auto = 0) { // auto: a day to draw as if
       for (const x of list) { const s = [score(x), qid(x.id + ":" + d + ":" + slot)]; if (!best || s[0] < bs[0] || s[0] === bs[0] && s[1] < bs[1]) { best = x; bs = s; } } return best || q;
     };
     let round;
-    if (mine) { round = mine.slice(0, ROUND).map(id => ({ ...BYID.get(id) })); for (let i = 0; round.length < ROUND; i++) { const q = spare(raw[round.length], i); used.add(q.id); fits(q); round.push(q); } }
+    if (mine) { round = mine.slice(0, size).map(id => ({ ...BYID.get(id) })); for (let i = 0; round.length < size; i++) { const q = spare(raw[round.length], i); used.add(q.id); fits(q); round.push(q); } }
     else { const keep = raw.map(q => PICKS.off.has(q.id) || taken.has(q.id) || !fits(q) ? null : q); keep.forEach(q => q && used.add(q.id)); round = keep.map((q, i) => { if (q) return { ...q, d: cfg.tweaks[q.id] ?? BYID.get(q.id).d }; const x = spare(raw[i], i); used.add(x.id); fits(x); return x; }); round = inOrder(cfg, round, step); }
     out.push(round);
   }
