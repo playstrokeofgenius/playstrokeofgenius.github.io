@@ -94,7 +94,7 @@
   #game #shout, #game #giveUp { min-height: 46px; padding: 3px 6px 5px; font-size: 19px; line-height: 1; } #game #giveUp { font-size: 17px; }
   #game #giveUp { background: #96202c; outline-color: #ff8f86; } /* the red of the speed box on the results page */
   #game #shout, #game #nextBtn { background: linear-gradient(#2f55b59e, #2f55b59e), var(--night, none) 60% 45% / cover var(--key); image-rendering: pixelated; }
-  @media (max-width: 600px) { .askline { grid-template: "clock clock" auto "guess guess" auto "quit send" auto / minmax(0, 1fr) minmax(0, 3fr); gap: 10px 8px; } #clock { width: 54px; justify-self: center; } #game #giveUp { font-size: 15px; padding: 2px 0 4px; } }
+  @media (max-width: 600px) { .askline { grid-template: "clock clock" auto "guess guess" auto "quit send" auto / minmax(0, 1fr) minmax(0, 3fr); gap: 10px 8px; } #clock { width: 54px; justify-self: end; } #game #giveUp { font-size: 15px; padding: 2px 0 4px; } }
   .clock { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .clock svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); } .clock circle { fill: none; stroke: #0b0b1c99; stroke-width: 6; } #timerBar { stroke: var(--cream); stroke-dasharray: 1; }
   .clock.late { color: #ff5a5a; animation: alarm 1s steps(1) infinite; } .clock.late #timerBar { stroke: #ff3b3b; } @keyframes alarm { 50% { opacity: .35; } }
   .tag { font-size: 16px; color: var(--muted); margin: 0 0 4px !important; } .tag b { color: var(--gold); }
