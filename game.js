@@ -17,7 +17,7 @@ function pix(e) {
 const BADGES = [
   ["first", "🎯", "First canvas"], ["perfect", "💎", "Perfect day"], ["combo5", "🔥", "5 in a row"], ["combo10", "🌠", "10 in a row"],
   ["speed", "⚡", "Right in under 4 seconds"], ["streak3", "📅", "3-day streak"], ["streak7", "🏆", "7-day streak"], ["golden", "🌟", "Struck gold"],
-  ["endless15", "🌀", "15 right in Unlimited"], ["lvl5", "🧠", "Reach rank 5"], ["lvl10", "👑", "Reach rank 10"], ["k1", "💯", "All 10 right, all fast"],
+  ["endless15", "🌀", "15 right in Unlimited"], ["lvl5", "🧠", "Reach rank 5"], ["lvl10", "👑", "Reach rank 10"], ["k1", "💯", "All 20 right, all fast"],
   ["top", "🌈", "Rainbow sky"], ["bottom", "😱", "Miss 3 in a row"], ["comeback", "🚀", "4 right after a miss"], ["tourist", "🔮", "Purple sky"],
 ];
 
@@ -28,23 +28,77 @@ const V = { t: 1, sky: 1, level: 0, from: 0, upAt: -9, say: { line: "", at: 0, m
 const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/°/g, " deg ").replace(/[^ -~]/g, "");
 const lastLine = {};
 const line = kind => { const a = VOICE[kind]; lastLine[kind] = ((lastLine[kind] ?? Math.floor(Math.random() * a.length) - 1) + 1) % a.length; return a[lastLine[kind]]; };
-function say(text, mood = "") { V.say = { line: plain(text), at: V.t, mood }; $("hostSays").textContent = text; }
+function say(text, mood = "") { V.say = { line: plain(text), at: V.t, mood }; $("hostSays").textContent = document.body.classList.contains("playing") ? "" : text; }
 // a still picture with the word on it; only its little performer moves
-const SHOWS = { right: ["lilies", "frog"], fast: ["wreck", "storm"], wrong: ["scream", "scream"], skip: ["mondrian", "slowcoach"], time: ["village", "lightsout"], combo: ["kandinsky", "flame"], gold: ["wave", "sunrise"], up: ["starry", "star"], best: ["matisse", "butterfly"], done: ["wave", "gull"], judge: ["leger", "stomp"] };
+const SHOWS = { right: ["lilies", "frog"], fast: ["wreck", "storm"], wrong: ["scream", "scream"], time: ["village", "lightsout"], combo: ["kandinsky", "flame"], gold: ["wave", "sunrise"], up: ["starry", "star"], best: ["matisse", "butterfly"], done: ["wave", "gull"] };
 let bannerOff;
 function setBanner(text, kind, life = 2.4) { const [art, act] = SHOWS[kind], b = $("banner"); b.innerHTML = `<div class="art" data-label="off" data-art="${art}" data-act="${act}"></div><b>${text}</b>`; b.classList.remove("hidden"); hang(b); perform(V.t, false); clearTimeout(bannerOff); bannerOff = setTimeout(hideBanner, life * 1000); }
 function hideBanner() { clearTimeout(bannerOff); $("banner").classList.add("hidden"); }
-const skyFor = correct => Math.min(LEVELS.length - 1, Math.floor(correct / C.perColor));
+// each color comes one right answer early, so 19 of 20 already reaches the rainbow: 3, 7, 11, 15, 19
+const EARLY = 1, skyFor = correct => correct ? Math.min(LEVELS.length - 1, Math.floor((correct + EARLY) / C.perColor)) : 0;
 const MATS = ["#12275a", "#5a3d08", "#0e4229", "#5c1218", "#371a66", "#2d1440"], KEYS = ["#2f55b5", "#b07a10", "#2b8446", "#c0332b", "#7c3bc0", "#a8327c"];
 function setPaint() { const s = document.documentElement.style, l = V.level; s.setProperty("--mat", l === "grey" ? "#2a2a33" : MATS[l]); s.setProperty("--key", l === "grey" ? "#555a70" : KEYS[l]); }
 function setSky(l, animate) {
   if (l === V.level && animate) return; V.from = animate ? V.level : l; V.level = l; V.upAt = animate && !calm ? V.t : -9; setPaint();
 }
-function hud() {
-  const l = skyFor(G.correct); $("skyName").innerHTML = `${LEVELS[l].name} sky`;
-  $("ladder").innerHTML = LEVELS.map((c, k) => `<i class="${k === l ? "me" : ""}" style="${k > l ? "" : `background:${c.key || "linear-gradient(90deg,#e33,#fc3,#3b5,#38f,#a4e)"}`}"></i>`).join("");
-}
 const ctxs = Object.fromEntries(["world", "drip", "host"].map(i => [i, $(i).getContext("2d")])), frame = new ImageData(W, H), frameBuf = new Uint32Array(frame.data.buffer);
+// The sky is one long strip: the painting, then copy after copy of it. Some copies have the cypress, whose left edge hides the join.
+// In the others the painting carries on past its right edge: the hill comes down the far side and meets the village, so the tree only passes about once every three slides.
+const PAN = { s: 1, away: false, mixed: false, step: 0, safe: 0, loop: 0, trees: 0, tiles: null, cut: null, strip: null, buf: null };
+const TREE = [[0, 53], [36, 53], [46, 58], [72, 63], [96, 66], [102, 75], [108, 77], [116, 80], [126, 87], [134, 95], [146, 98], [159, 99]]; // the tree's right edge: row, column
+const HILL = [[0, 88], [18, 92], [25, 100], [48, 115], [255, 115]]; // the hill's top, counted back from the painting's right edge
+const lineAt = (line, at) => { const n = Math.max(1, line.findIndex(p => p[0] >= at)), [a, b] = line[n - 1], [c, d] = line[n]; return b + (d - b) * clamp((at - a) / (c - a), 0, 1); };
+function joinSky() {
+  const a = A.starry, m = A.starry_f, light = i => { const [R, g, b] = a.rgb[a.d[i]]; return R * .3 + g * .55 + b * .15; }, dark = i => light(i) < 48 && a.rgb[a.d[i]][2] < 62, cut = [];
+  // slivers of sky right beside the tree were marked as tree, so they never took the sky's color. Hand them back
+  for (let pass = 0; pass < 14; pass++) for (const i of Array.from({ length: 128 * 100 }, (_, n) => ((n / 100) | 0) * W + n % 100).filter(i => m.b[i] < 20 && light(i) >= 48 && [i - 1, i + 1, i - W, i + W].some(k => m.b[k] >= 20))) { m.b[i] = 255; m.d[i] = m.g[i] = 127; }
+  for (let y = 0; y < H; y++) { let edge = 24; while (m.b[y * W + edge] >= 20) edge++; let at = edge; for (let x = y > 118 ? edge : edge - 6; x < edge + 13; x++) if ([0, 1, 2].every(k => dark(y * W + x + k))) { at = x; break; } cut.push(at); }
+  const safe = PAN.safe = Math.max(50, ...cut), step = PAN.step = W - safe, tree = new Uint16Array(step * H), open = new Uint16Array(step * H);
+  for (let y = 0; y < H; y++) {
+    const right = lineAt(TREE, y) + 1;
+    for (let k = 0; k < step; k++) {
+      const i = y * step + k, own = y * W + k, before = y * W + step + k; tree[i] = k < cut[y] ? before : own;
+      const u = clamp((k - safe) / 48, 0, 1), from = lineAt(HILL, k - safe), hill = from + 18 * u * u * (3 - 2 * u), g = clamp((k - safe) / 24, 0, 1), glow = 27 * (1 - g * g * (3 - 2 * g)), turn = Math.max(0, W - 1 - Math.max(0, k - safe)); // turn: back over the hill the way we came
+      const star = Math.abs(y - 21) < 11, near = y * W + (star ? 120 - k : Math.round(2 * right - k)), join = 35 + bay(k, y) * 6 + rnd((y >> 1) + 9) * 9;
+      if (k >= right + bay(k, y) * 3) open[i] = own; // past the tree
+      else if (y >= hill) open[i] = k < safe ? before : clamp(Math.round(y - hill + from), 0, H - 1) * W + turn; // the hill
+      else if (hill - y < glow) open[i] = k < safe ? before : clamp(Math.round(from - (hill - y) * 27 / glow), 0, H - 1) * W + turn; // the glow lying along it
+      else open[i] = k < join ? before : near; // open sky, carried over from the tree's right
+    }
+  }
+  // the rainbow's bands have to meet at the join as well
+  for (let y = 0; y < H; y++) { const Y = (y - 47) * 1.15, l = 70, q = 131, turnBy = .5 - Math.atan2(Y, l) / TAU - Math.atan2(Y, q) / TAU + .0055 * (Math.hypot(l, Y) - Math.hypot(q, Y)); for (let x = 150; x < W; x++) { const u = (x - 150) / (W - 151); HUE[y * W + x] += turnBy * u * u * (3 - 2 * u); } }
+  PAN.tiles = [tree, open]; PAN.cut = cut; layStrip(); drift(skySize().home);
+}
+// how many copies until the tree comes around again depends on how much of the painting one slide covers
+function layStrip() {
+  const { step, safe } = PAN, trees = Math.max(1, Math.round((skySize().v + 60) * 3 / step)); if (trees === PAN.trees) return;
+  PAN.trees = trees; PAN.loop = trees * step; PAN.strip = new ImageData(PAN.loop + safe + W * 4, H); PAN.buf = new Uint32Array(PAN.strip.data.buffer); $("world").width = PAN.strip.width;
+}
+// edge: during a slide into a new color, everything left of it keeps the old color (was). The edge is ragged, like brush strokes. way -1 is the same thing going back
+const RAG = 28, ragged = new Float32Array(N).map((_, i) => rnd((i / W >> 1) + 5) * .6 + bay(i % W, i / W | 0) * .4);
+function blitSky(was, edge = 0, way = 1) {
+  const { step, trees, tiles, buf, strip } = PAN, wide = strip.width;
+  for (let y = 0; y < H; y++) for (let x = 0, to = y * wide; x < wide; x++, to++) {
+    const n = x / step | 0, i = n ? tiles[n % trees ? 1 : 0][y * step + x - n * step] : y * W + x, d = was ? x - edge - RAG * ragged[y * W + x % W] : 1; buf[to] = (way > 0 ? d >= 0 : d < 0) || !was ? F[i] : was[i];
+  }
+  ctxs.world.putImageData(strip, 0, 0);
+}
+// s: screen pixels per painted pixel. v: how much of the painting fits across. home: where the title page looks
+const skySize = () => { const { clientWidth: w, clientHeight: h } = $("skybox"), s = Math.max(w / W, h / H), v = w / s; return { s, v, home: (W - v) * .47 }; };
+// The painting always passes by slowly, on every page. A slide moves #pan on top of that, so the sky never stops and starts.
+const DRIFT = 4; // painted pixels a second
+let drifting = null;
+const shiftOf = id => new DOMMatrix(getComputedStyle($(id)).transform).m41, skyAt = () => -(shiftOf("world") + shiftOf("pan")) / PAN.s;
+function drift(x, sliding) {
+  const { s } = skySize(), { loop, safe } = PAN, el = $("world"), at = x => `translateX(${-x * s}px)`; PAN.s = s; while (!sliding && x >= safe + loop) x -= loop;
+  if (drifting) { drifting.onfinish = null; drifting.cancel(); drifting = null; } el.style.width = `${PAN.strip.width * s}px`; el.style.height = `${H * s}px`; el.style.transform = at(x); if (calm) return;
+  if (sliding) return void (drifting = el.animate([{ transform: at(x) }, { transform: at(x + DRIFT * 10) }], { duration: 10000, fill: "both" })); // no wrapping around in the middle of a slide
+  const start = x < safe; // the first stretch is only ever seen from the title page; after it the strip goes around for good
+  drifting = el.animate([{ transform: at(start ? x : safe) }, { transform: at(start ? safe : safe + loop) }], { duration: (start ? safe - x : loop) / DRIFT * 1000, iterations: start ? 1 : Infinity, fill: "both" });
+  if (start) drifting.onfinish = () => drift(safe); else drifting.currentTime = (x - safe) / DRIFT * 1000;
+}
+addEventListener("resize", () => { if (!PAN.cut) return; const x = PAN.away ? skyAt() : skySize().home; skyMoves.forEach(m => m.cancel()); skyMoves = []; slideEnd = 0; layStrip(); V.painted = null; drift(x); });
 const blitTo = (id, y = 0) => { frameBuf.set(F); ctxs[id].putImageData(frame, 0, -y); };
 let stageLast = 0, skyLast = 0, actLast = 0, dripOn = false, spoken = "";
 function drawStage(now) {
@@ -52,14 +106,49 @@ function drawStage(now) {
   const dt = (now - stageLast) / 1000; V.t += Math.min(.1, dt); stageLast = now;
   const t = V.t, still = calm ? 1 : t, m = V.say.mood;
   // the sky drifts slowly ("sky" in config.js sets how fast, 0 holds it still) and is only repainted a few times a second
-  const sweep = V.upAt > 0 ? (t - V.upAt) / (V.level === "grey" ? 1 : 1.7) : 2; if (!calm) V.sky += Math.min(.1, dt) * C.sky * .035;
-  if (sweep < 1.4 || now - skyLast > 120 || V.painted !== V.level) { skyLast = now; V.painted = V.level; sky(V.sky, V.level, V.from, sweep); blitTo("world"); }
-  if (!false) {
+  const sweep = V.upAt > 0 ? (t - V.upAt) / (V.level === "grey" ? 1 : 1.7) : 2; const moving = now < slideEnd; if (moving) V.upAt += V.upAt > 0 ? Math.min(.1, dt) : 0; else if (!calm) V.sky += Math.min(.1, dt) * C.sky * .035;
+  if (moving ? V.upAt < 0 && V.painted !== V.level : sweep < 1.4 || now - skyLast > 120 || V.painted !== V.level) { skyLast = now; V.painted = V.level; if (!PAN.cut) joinSky(); sky(V.sky, V.level, V.from, sweep); blitSky(); }
+  if (!/\b(dev|fonts|logos|playing)\b/.test(document.body.className)) {
     F.fill(0); const n = talk(still, calm ? 99 : t - V.say.at, V.say.line, m === "sad" ? "grey" : m === "gold" ? "gold" : V.level, m === "gold" ? "happy" : m), txt = V.say.line.slice(0, n); blitTo("host", 83); if (txt !== spoken) $("hostText").textContent = spoken = txt;
   }
   if (now - actLast > 110) { actLast = now; perform(t, calm); drawMan(t, calm); }
-  const dr = V.drip > 0 && !calm && (V.dripOut < 0 || t - V.dripOut < 1.2);
+  const dr = V.drip > 0 && !calm && (V.dripOut < 0 || t - V.dripOut < 1);
   if (dr || dripOn) { F.fill(0); if (dr) drips(t - V.drip, V.dripOut > 0 ? t - V.dripOut : 0); blitTo("drip"); dripOn = dr; if (!dr) V.drip = V.dripOut = -9; }
+}
+
+// ============ Slide ============
+// Every move forward travels right along the painting, so the old screen leaves to the left. Going home travels back to the start.
+// One gentle curve moves the sky, the card and the banner together. The sky holds still inside its frame until it lands.
+const SLIDE = 1600, EASE = { duration: SLIDE, easing: "cubic-bezier(.45, 0, .35, 1)", fill: "both" }; let slideEnd = 0, skyMoves = [];
+function slideSky(way = 1) {
+  if (!PAN.cut) return; const { s, v, home } = skySize(), { loop, safe } = PAN; let from = skyAt(); PAN.away = way > 0; if (PAN.mixed) wholeSky();
+  const was = V.painted, recolor = !calm && was != null && was !== V.level, extra = recolor ? RAG : 0; while (from - loop >= safe) from -= loop; // one loop along, the strip is exactly the same again
+  if (way < 0 && from >= safe) while (from < home + v + extra) from += loop;
+  const go = way > 0 ? v + extra : home - from; skyMoves.forEach(m => m.cancel()); skyMoves = []; if (calm) return drift(from + go);
+  if (recolor && (way > 0 || -go >= v + extra)) { sky(V.sky, was); const old = F.slice(); sky(V.sky, V.level); V.painted = V.level; V.upAt = -9; blitSky(old, way > 0 ? from + v : from - RAG, way); PAN.mixed = true; } // the new color is already waiting on the next stretch of sky
+  drift(from, true); slideEnd = performance.now() + SLIDE;
+  const moves = skyMoves = [$("pan").animate([{ transform: "translateX(0)" }, { transform: `translateX(${-go * s}px)` }], EASE), $("drip").animate([{ transform: "none" }, { transform: `translateX(${-100 * way}%)` }], EASE)];
+  moves[0].onfinish = () => { const x = skyAt(); if (PAN.mixed) wholeSky(); moves.forEach(m => m.cancel()); skyMoves = []; drift(x); };
+}
+function wholeSky() { PAN.mixed = false; sky(V.sky, V.painted); blitSky(); }
+function slide(change) {
+  const screen = () => ["home", "game", "end"].map($).find(e => !e.classList.contains("hidden")), root = getComputedStyle(document.documentElement), ghosts = [];
+  if (!calm) for (const old of [screen(), $("banner")]) if (old && !old.classList.contains("hidden")) { // a still copy of what is leaving, in the colors it had
+    const r = old.getBoundingClientRect(), from = old.querySelectorAll("canvas"), g = old.cloneNode(true); g.querySelectorAll("canvas").forEach((c, i) => { if (from[i].width) c.getContext("2d").drawImage(from[i], 0, 0); });
+    g.inert = true; g.setAttribute("aria-hidden", "true"); g.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;transform:none;z-index:${old.id === "banner" ? 2 : 1};pointer-events:none`;
+    for (const v of ["--mat", "--key"]) g.style.setProperty(v, root.getPropertyValue(v)); ghosts.push(g);
+  }
+  change(); slideSky(); if (calm) return; const far = $("skybox").clientWidth;
+  for (const g of ghosts) { document.body.appendChild(g); g.animate([{ transform: "none" }, { transform: `translateX(${-far}px)` }], EASE).onfinish = () => g.remove(); }
+  const now = screen(), land = (e, at = "") => { const m = e.animate([{ transform: `translateX(${far}px) ` + at }, { transform: "translateX(0) " + at }], EASE); m.onfinish = () => m.cancel(); };
+  if (now) land(now); if (!$("banner").classList.contains("hidden")) land($("banner"), "translateX(-50%)");
+  if (now && now.id === "game") G.t0 += SLIDE; // the clock starts once the question has landed
+}
+
+// a small shake for a miss: the card and the sky jolt a few pixels and settle
+function shake() {
+  if (calm) return; const at = [0, -5, 5, -4, 3, -1, 0], o = { duration: 320, easing: "linear" };
+  $("game").animate(at.map(x => ({ translate: `${x}px 0` })), o); for (const id of ["skybox", "drip"]) $(id).animate(at.map(x => ({ translate: `${-x * .6}px 0`, scale: "1.02" })), o);
 }
 
 // ============ Sound ============
@@ -70,8 +159,8 @@ function tone(freq, dur = .12, type = "square", vol = .07, when = 0, to) {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02); } catch {}
 }
 const sfx = {
-  right: c => { const b = 523 * Math.pow(2, Math.min(c, 12) / 12); tone(b); tone(b * 1.5, .16, "square", .06, .08); }, wrong: () => { tone(160, .25, "sawtooth", .09); tone(110, .35, "sawtooth", .09, .12); },
-  melt: () => { tone(700, 1.3, "sawtooth", .08, 0, 60); tone(520, 1.4, "square", .05, .08, 45); }, tick: () => tone(900, .04, "square", .05), close: () => { tone(420, .08); tone(420, .08, "square", .07, .12); },
+  right: c => soundNow("right")[3](Math.pow(2, Math.min(c - 1, 11) / 12)), wrong: () => soundNow("wrong")[3](),
+   tick: () => tone(900, .04, "square", .05), close: () => { tone(420, .08); tone(420, .08, "square", .07, .12); },
   fanfare: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .22, "square", .07, i * .1)),
 };
 
@@ -88,23 +177,24 @@ function toast(html) { const wait = Math.max(0, toastAt - Date.now()); toastAt =
 
 // ============ Progress ============
 const P = { xp: store.get("xp", 0), streak: store.get("streak", 0), lastDay: store.get("lastDay", 0), best: store.get("best", 0), endless: store.get("endless", 0), badges: store.get("badges", {}), daily: store.get("daily", null) };
+if (P.daily && P.daily.n !== ROUND) P.daily = null; // saved when the daily had a different number of questions
 if (P.lastDay && today() - P.lastDay > 1) { P.streak = 0; store.set("streak", 0); }
 function award(id) {
   if (P.badges[id] || (G && G.mode === "test")) return; P.badges[id] = true; store.set("badges", P.badges);
   const b = BADGES.find(b => b[0] === id); toast(`${pix(b[1])} New in your trophy case: ${b[2]}`); sfx.fanfare();
 }
-function show(id) { ["home", "case", "game", "end"].forEach(s => $(s).classList.toggle("hidden", s !== id)); document.body.classList.toggle("playing", id === "game"); document.body.classList.toggle("athome", id === "home" || id === "case"); }
-const halfway = () => { const s = store.get("canvas", null); return s && s.day === today() && !(P.daily && P.daily.day === s.day) ? s : null; };
+function show(id) { ["home", "case", "game", "end"].forEach(s => $(s).classList.toggle("hidden", s !== id)); document.body.classList.toggle("playing", id === "game"); document.body.classList.toggle("title", id === "home"); document.body.classList.toggle("athome", id === "home" || id === "case"); }
+const halfway = () => { const s = store.get("canvas", null); return s && s.n === ROUND && s.day === today() && !(P.daily && P.daily.day === s.day) ? s : null; };
 
 function renderHome() {
   scrollTo(0, 0);
   if (G) { G.over = true; cancelAnimationFrame(G.raf); }
   const d = today(), played = P.daily && P.daily.day === d, half = halfway();
-  $("oneline").innerHTML = `<i>10</i> questions. <i>${LIVE.seconds}</i> seconds each. All 10 is a <i>masterpiece.</i>`;
-  $("go").textContent = played ? "See results" : "Paint the way"; $("dailyText").innerHTML = played ? `Next one in <span class="cd"></span>` : half ? `${half.i} of 10 done, keep going` : "Today's challenge"; setMan(manNow);
+  $("oneline").innerHTML = `<i>${ROUND}</i> questions. <i>${LIVE.seconds}</i> seconds each. ${CROWN_RULES[0][1]} right is a <i>masterpiece.</i>`;
+  $("go").textContent = played ? "See results" : "Paint the way"; $("dailyText").innerHTML = played ? `Next one in <span class="cd"></span>` : half ? `${half.i} of ${ROUND} done, keep going` : "Today's challenge"; setMan(manNow);
   $("rFire").innerHTML = `<span class="${P.streak ? "" : "none"}">${icon("fire", P.streak ? "g" : "", 24)}<b>${P.streak}</b></span>`; $("rCrown").innerHTML = tally(WON.crowns); const pace = paceNow(), pm = boltFor(pace); $("rBolt").innerHTML = `<span class="${pace == null ? "none" : ""}">${icon("bolt", pm, 24, pm ? METAL[pm][0] : "")}<b>${pace == null ? "--" : pace.toFixed(1) + "s"}</b></span>`;
   $("caseIcon").innerHTML = icon("crown", "g", 28); $("caseCount").textContent = `${BADGES.filter(b => P.badges[b[0]]).length}/${BADGES.length}`;
-  if (V.drip > 0) V.dripOut = V.t; setSky(0); hideBanner(); say(line(played ? "played" : half ? "resume" : "welcome")); if (typeof hangPainting === "function") hangPainting(); show("home"); tickClock();
+  if (V.drip > 0) V.dripOut = V.t; setSky(0); if (PAN.away) slideSky(-1); hideBanner(); say(line(played ? "played" : half ? "resume" : "welcome")); if (typeof hangPainting === "function") hangPainting(); show("home"); tickClock();
 }
 function renderCase() {
   const li = levelInfo(P.xp), cell = (pic, name, n, on) => `<div class="${on ? "" : "none"}">${pic}<b>${n}</b><small>${name}</small></div>`;
@@ -115,8 +205,8 @@ function renderCase() {
   $("lvlName").textContent = `Rank ${li.l}: ${title(li.l)}`; $("lvlXp").textContent = `${li.into} / ${li.need} paint`; requestAnimationFrame(() => $("xpFill").style.width = li.into / li.need * 100 + "%");
   $("badges").innerHTML = BADGES.map(([id, e, n]) => `<div class="badge ${P.badges[id] ? "got" : ""}">${pix(e)}${n}</div>`).join(""); $("badgeCount").textContent = `${BADGES.filter(b => P.badges[b[0]]).length} of ${BADGES.length} found`; show("case"); scrollTo(0, 0);
 }
-$("hDaily").onclick = () => P.daily && P.daily.day === today() ? showToday() : start("daily");
-$("hEndless").onclick = () => start("endless"); $("logo").onclick = $("caseBack").onclick = $("caseTop").onclick = renderHome; $("hCase").onclick = renderCase;
+$("hDaily").onclick = () => P.daily && P.daily.day === today() ? showToday() : slide(() => start("daily"));
+$("hEndless").onclick = () => slide(() => start("endless")); $("logo").onclick = $("caseBack").onclick = $("caseTop").onclick = renderHome; $("hCase").onclick = renderCase;
 
 // ============ Game ============
 const MULTS = [1, 1, 1.5, 1.5, 2, 2, 2.5, 2.5, 3];
@@ -128,8 +218,9 @@ function start(mode, cfg = LIVE) {
     const r = mode === "daily" ? rng(today() * 7919) : Math.random; for (let i = 0; i < 9; i++) r();
     qs = (mode === "daily" ? dailyRound(C, today(), rng) : makeRound(C, r)).map(x => ({ ...x })); 
   }
-  G = { mode, qs, i: 0, score: 0, combo: 0, maxCombo: 0, lives: C.lives, grid: [], log: [], correct: 0, times: [], used: new Set(store.get("seen", [])), climb: 0, misses: 0, missed: false, appealed: false, fixed: mode !== "endless", pool: pools(C) };
-  const half = mode === "daily" && halfway(); if (half) Object.assign(G, { i: half.i, score: half.score, combo: half.combo, maxCombo: half.maxCombo, correct: half.correct, grid: half.grid, log: half.log, times: half.times || [] });
+  G = { mode, qs, i: 0, score: 0, combo: 0, maxCombo: 0, lives: C.lives, grid: [], log: [], correct: 0, times: [], used: new Set(store.get("seen", [])), climb: 0, misses: 0, missed: false, fixed: mode !== "endless", pool: pools(C) };
+  const half = mode === "daily" && halfway(); if (half && half.ids && half.ids.every(id => BYID.has(id))) G.qs = half.ids.map(id => ({ ...BYID.get(id) })); // a day already started keeps its own questions
+  if (half) Object.assign(G, { i: half.i, score: half.score, combo: half.combo, maxCombo: half.maxCombo, correct: half.correct, grid: half.grid, log: half.log, times: half.times || [] });
   setSky(skyFor(G.correct)); show("game"); scrollTo(0, 0); ask(); say(line(mode === "daily" ? "dailyStart" : mode === "test" ? "test" : "endlessStart"));
 }
 function endlessQ() {
@@ -138,50 +229,49 @@ function endlessQ() {
   return { ...q, golden: Math.random() * 100 < C.golden };
 }
 function marks() {
-  $("dots").innerHTML = G.fixed ? G.qs.map((_, k) => `<i class="${k < G.grid.length ? (/🟥|⬛/u.test(G.grid[k]) ? "no" : "ok") : k === G.i ? "now" : ""}"></i>`).join("") : Array.from({ length: C.lives }, (_, k) => pix(k < G.lives ? "❤️" : "🖤")).join("") + `<span class="muted">No. ${G.i + 1}</span>`;
+  $("dots").classList.toggle("round", G.fixed); $("dots").innerHTML = G.fixed ? G.qs.map((_, k) => `<i class="${k < G.grid.length ? (/🟥|⬛/u.test(G.grid[k]) ? "no" : "ok") : k === G.i ? "now" : ""}"></i>`).join("") : Array.from({ length: C.lives }, (_, k) => pix(k < G.lives ? "❤️" : "🖤")).join("") + `<span class="muted">No. ${G.i + 1}</span>`;
   $("liveScore").textContent = G.fixed ? `${G.correct} right` : G.score; $("combo").innerHTML = G.combo >= 2 ? `${pix("🔥")} ${G.combo}${G.fixed ? "" : " in a row"}${G.fixed ? "" : ` ×${MULTS[Math.min(G.combo, MULTS.length - 1)]}`}` : "";
 }
 function ask() {
   if (!G.fixed) G.qs[G.i] ??= endlessQ(); const q = G.qs[G.i];
-  marks(); hud(); $("tag").innerHTML = `${CATS[q.cat]} · ${MOODS[q.d]}${q.golden ? " · <b>GOLD PAINT, DOUBLE POINTS</b>" : ""}`;
+  marks(); $("tag").innerHTML = q.golden ? "<b>GOLD PAINT, DOUBLE POINTS</b>" : ""; $("qText").className = q.q.length > 70 ? "long" : q.q.length > 42 ? "mid" : "";
   $("qText").innerHTML = q.q.split(" ").map((w, i) => `<i style="--w:${(i % 7) * .05}s;--d:${18 + (i * 37) % 40}px;--r:${(i * 53) % 25 - 12}deg">${esc(w)}</i>`).join(" ");
-  $("game").classList.remove("melt"); $("mean").classList.add("hidden"); $("ask").classList.remove("hidden"); $("after").classList.add("hidden"); $("appeal").classList.add("hidden"); $("hint").textContent = ""; $("clock").classList.remove("late");
+  const big = $("qText"); big.style.fontSize = ""; for (let s = parseFloat(getComputedStyle(big).fontSize); s > 20 && big.scrollWidth > big.clientWidth; s -= 1) big.style.fontSize = `${s - 1}px`; // a very long word shrinks its question instead of breaking in two
+  $("game").classList.remove("melt"); $("mean").classList.add("hidden"); $("ask").classList.remove("hidden"); $("after").classList.add("hidden"); $("hint").textContent = ""; $("clock").classList.remove("late");
   const inp = $("guess"); inp.value = ""; inp.disabled = false; inp.focus({ preventScroll: true });
   G.locked = false; G.sure = ""; G.t0 = performance.now(); G.lastTick = 6; runClock();
 }
 function runClock() {
   const run = G; G.paused = 0; cancelAnimationFrame(G.raf);
   const step = now => {
-    if (run !== G || G.locked || G.over || G.paused) return; const left = Math.max(0, C.seconds - (now - G.t0) / 1000), n = Math.ceil(left);
-    $("timerBar").style.width = left / C.seconds * 100 + "%"; $("secs").textContent = n;
+    if (run !== G || G.locked || G.over || G.paused) return; const left = Math.min(C.seconds, Math.max(0, C.seconds - (now - G.t0) / 1000)), n = Math.ceil(left);
+    $("timerBar").style.strokeDashoffset = left / C.seconds - 1; $("secs").textContent = n;
     if (n <= 5 && n < G.lastTick) { if (G.lastTick === 6) { $("clock").classList.add("late"); say(line("hurry"), "sad"); } G.lastTick = n; sfx.tick(); }
     if (left <= 0) { // typed something but never hit enter? it still counts
-      const v = $("guess").value.trim(), q = G.qs[G.i]; if (v && exact(q, v)) return result(true); const s = v && norm(v) !== G.sure ? suggest(q, v) : []; return s.length ? didYouMean(v, s, true) : result(false, "time");
+      const v = $("guess").value.trim(), q = G.qs[G.i]; if (v && exact(q, v)) return result(true); const s = v && norm(v) !== G.sure ? suggest(q, v) : []; return s.length ? didYouMean(v, s[0], true) : result(false, "time");
     }
     G.raf = requestAnimationFrame(step);
   };
   G.raf = requestAnimationFrame(step);
 }
-// a misspelled answer: offer the closest real ones and let the player say which they meant. The clock waits.
-function didYouMean(v, list, outOfTime) {
+// a misspelled answer: offer the closest real one, yes or no. The clock waits. No goes back to typing with the time that was left.
+function didYouMean(v, word, outOfTime) {
   G.paused = performance.now(); cancelAnimationFrame(G.raf); $("ask").classList.add("hidden"); $("mean").classList.remove("hidden"); $("hint").textContent = ""; $("guess").blur(); sfx.close(); say(line("mean"), "happy");
-  $("meanTitle").textContent = list.length > 1 ? "Did you mean one of these?" : "Did you mean this?";
-  $("meanBtns").innerHTML = list.map((x, i) => `<button class="btn" data-i="${i}">${i ? "" : `<canvas class="spr" data-act="eyes"></canvas>`}${esc(x)}</button>`).join("") + `<button class="btn quiet" data-i="keep">No, I meant "${esc(v)}"</button>` + (outOfTime ? "" : `<button class="btn quiet" data-i="again">Let me retype it</button>`); hang($("meanBtns"));
-  $("meanBtns").onclick = e => {
-    const b = e.target.closest("button"); if (!b || G.locked) return; const i = b.dataset.i; G.t0 += performance.now() - G.paused; G.paused = 0; $("mean").classList.add("hidden");
-    if (i === "again") { $("ask").classList.remove("hidden"); const g = $("guess"); g.focus({ preventScroll: true }); g.select(); say(line("retype")); return runClock(); }
-    if (i !== "keep") { $("guess").value = list[i]; return result(exact(G.qs[G.i], list[i]), "guess"); }
-    result(false, "guess");
-  };
-  setTimeout(() => $("meanBtns").firstElementChild.focus({ preventScroll: true }), 60);
+  $("meanWord").textContent = `${word}?`;
+  const answer = then => () => { if (G.locked || !G.paused) return; G.t0 += performance.now() - G.paused; G.paused = 0; $("mean").classList.add("hidden"); then(); };
+  $("meanYes").onclick = answer(() => { $("guess").value = word; result(exact(G.qs[G.i], word), "guess"); });
+  $("meanNo").onclick = answer(() => {
+    if (outOfTime) return result(false, "time");
+    G.sure = norm(v); $("ask").classList.remove("hidden"); const g = $("guess"); g.focus({ preventScroll: true }); g.select(); say(line("retype")); runClock(); // the same word again is taken as final
+  });
+  setTimeout(() => $("meanYes").focus({ preventScroll: true }), 60);
 }
-function nextAsk() { G.i++; setSky(skyFor(G.correct), true); if (V.drip > 0) V.dripOut = V.t; hideBanner(); ask(); const q = G.qs[G.i]; q.golden ? say(line("gold"), "gold") : say(G.i % 3 || V.level === 5 || skyFor(G.correct) === 5 ? line("ask") : `${(skyFor(G.correct) + 1) * C.perColor - G.correct} more for the ${LEVELS[skyFor(G.correct) + 1].name.toLowerCase()} sky!`); }
+function nextAsk() { G.i++; setSky(skyFor(G.correct), true); if (V.drip > 0) V.dripOut = V.t; hideBanner(); ask(); const q = G.qs[G.i]; q.golden ? say(line("gold"), "gold") : say(G.i % 3 || V.level === 5 || skyFor(G.correct) === 5 ? line("ask") : `${(skyFor(G.correct) + 1) * C.perColor - EARLY - G.correct} more for the ${LEVELS[skyFor(G.correct) + 1].name.toLowerCase()} sky!`); }
 
 $("ask").onsubmit = e => {
   e.preventDefault(); if (!G || G.locked) return; const v = $("guess").value.trim(); if (!v) { $("hint").textContent = "Scream something first!"; $("guess").focus(); return; }
-  const q = G.qs[G.i]; if (exact(q, v)) return result(true, "guess"); const s = suggest(q, v); s.length ? didYouMean(v, s) : result(false, "guess");
+  const q = G.qs[G.i]; if (exact(q, v)) return result(true, "guess"); const s = norm(v) !== G.sure ? suggest(q, v) : []; s.length ? didYouMean(v, s[0]) : result(false, "guess");
 };
-$("pass").onclick = () => G && !G.locked && result(false, "pass");
 
 function gain(q, secs) {
   G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo); G.correct++; G.climb++; G.misses = 0;
@@ -189,44 +279,37 @@ function gain(q, secs) {
 }
 function result(ok, how) {
   if (G.locked) return; G.locked = true; cancelAnimationFrame(G.raf);
-  const q = G.qs[G.i], secs = (performance.now() - G.t0) / 1000, guess = $("guess").value.trim(); $("guess").blur(); $("guess").disabled = true;
+  const q = G.qs[G.i], secs = Math.max(.1, (performance.now() - G.t0) / 1000), guess = $("guess").value.trim(); $("guess").blur(); $("guess").disabled = true;
   $("ask").classList.add("hidden"); $("mean").classList.add("hidden"); $("after").classList.remove("hidden"); $("hint").textContent = ""; $("clock").classList.remove("late"); $("verdict").className = "verdict" + (ok ? "" : " no");
   if (ok) {
     const before = V.level, pts = gain(q, secs), lv = skyFor(G.correct), tier = boltFor(secs), fast = tier === "g"; sfx.right(G.combo);
     G.grid.push(fast ? "⚡" : "🟩"); $("verdict").innerHTML = `<small>Yes! It is</small><b>${esc(q.show)}</b><small>${G.fixed ? `${tier ? icon("bolt", tier, 22) + " " : ""}${secs.toFixed(1)} seconds` : `+${pts} points`}</small>`; G.times.push(Math.round(secs * 100) / 100);
-    if (lv > before) { setSky(lv, true); say(VOICE.up[lv], "scream"); setBanner(LEVELS[lv].name + (lv === 5 ? " sky!" : " unlocked!"), "up", 3.2); sfx.fanfare(); if (lv === 4) award("tourist"); if (lv === 5) { award("top"); splatter(120); } }
+    if (lv > before) { say(VOICE.up[lv], "scream"); setBanner(LEVELS[lv].name + (lv === 5 ? " sky!" : " unlocked!"), "up", 3.2); sfx.fanfare(); if (lv === 4) award("tourist"); if (lv === 5) { award("top"); splatter(120); } }
     else if (q.golden) { say(line("right"), "gold"); setBanner("Solid gold!", "gold"); }
     else if (G.combo >= 3) { say(line("combo"), "happy"); setBanner(`${G.combo} in a row!`, "combo"); }
     else { say(line(fast ? "fast" : "right"), "happy"); setBanner(fast ? "Lightning!" : "Correct!", fast ? "fast" : "right", 2); }
     if (secs < 4) award("speed"); if (q.golden) award("golden"); if (G.combo === 5) award("combo5"); if (G.combo === 10) award("combo10"); if (G.climb >= 4 && G.missed) award("comeback");
   } else {
-    const time = how === "time"; G.undo = { combo: G.combo, climb: G.climb, misses: G.misses, missed: G.missed }; G.combo = G.climb = 0; G.misses++; G.missed = true; G.lives--; G.times.push(null); G.lastSecs = secs; G.grid.push(time ? "⬛" : "🟥");
-    $("verdict").innerHTML = `<small>${time ? "Time ran out. It was" : how === "pass" ? "It was" : "No! It was"}</small><b>${esc(q.show)}</b>${guess && how !== "pass" ? `<small>You ${time ? "were typing" : "said"}: ${esc(guess)}</small>` : ""}`;
-    setSky("grey", true);
-    if (time) { $("game").classList.add("melt"); V.drip = V.t; V.dripOut = -9; say(line("time"), "scream"); setBanner("Time's up!", "time", 3); sfx.melt(); }
-    else { say(line(how === "pass" ? "pass" : "wrong"), "sad"); setBanner(how === "pass" ? "Skipped!" : "Wrong!", how === "pass" ? "skip" : "wrong", 2.2); sfx.wrong(); }
-    if (G.misses === 3) award("bottom"); $("appeal").classList.toggle("hidden", !guess || how === "pass" || G.appealed);
+    const time = how === "time"; G.combo = G.climb = 0; G.misses++; G.missed = true; G.lives--; G.times.push(null); G.grid.push(time ? "⬛" : "🟥");
+    $("verdict").innerHTML = `${guess ? `<small>You ${time ? "were typing" : "said"}</small><b>${esc(guess)}</b>` : "<b>Too slow</b>"}<small>See the answer at the end</small>`; // the right answer stays secret until the round is over
+    setSky("grey", true); shake();
+    if (time) { $("game").classList.add("melt"); V.drip = V.t; V.dripOut = -9; say(line("time"), "scream"); setBanner("Time's up!", "time", 3); sfx.wrong(); }
+    else { say(line("wrong"), "sad"); setBanner("Wrong!", "wrong", 2.2); sfx.wrong(); }
+    if (G.misses === 3) award("bottom");
   }
-  G.log.push({ q: q.q, a: q.show, ok, g: ok ? "" : guess }); marks(); hud(); save();
+  G.log.push({ q: q.q, a: q.show, ok, g: ok ? "" : guess }); marks(); save();
   const last = G.fixed ? G.i + 1 >= G.qs.length : G.lives <= 0; $("nextText").textContent = last ? "See your results" : "Next question"; setTimeout(() => $("nextBtn").focus({ preventScroll: true }), 60);
 }
-function save() { if (G.mode === "daily") store.set("canvas", { day: today(), i: G.i + 1, score: G.score, combo: G.combo, maxCombo: G.maxCombo, correct: G.correct, grid: G.grid, log: G.log, times: G.times }); }
-// the checker is strict sometimes: once a round, a player can overrule it
-$("appeal").onclick = () => {
-  const q = G.qs[G.i], guess = $("guess").value.trim(); G.appealed = true; Object.assign(G, G.undo); G.lives++; const pts = gain(q, G.lastSecs); G.grid[G.grid.length - 1] = "🟩"; G.times[G.times.length - 1] = Math.round(G.lastSecs * 100) / 100; Object.assign(G.log[G.log.length - 1], { ok: true });
-  store.set("appeals", [...store.get("appeals", []), { id: q.id, q: q.q, a: q.show, g: guess }].slice(-100)); $("game").classList.remove("melt"); if (V.drip > 0) V.dripOut = V.t;
-  $("verdict").className = "verdict"; $("verdict").innerHTML = `<small>Overruled! It counts</small><b>${esc(guess)}</b><small>${G.fixed ? "One more right answer" : `+${pts} points`}</small>`; const lv = skyFor(G.correct); setSky(lv, true); say(line("appeal"), "happy"); setBanner("Overruled!", "judge", 2.2); sfx.right(1);
-  $("appeal").classList.add("hidden"); marks(); hud(); save(); $("nextText").textContent = (G.fixed ? G.i + 1 >= G.qs.length : G.lives <= 0) ? "See your results" : "Next question"; $("nextBtn").focus();
-};
-$("nextBtn").onclick = () => { if (!G.locked || G.over) return; (G.fixed ? G.i + 1 >= G.qs.length : G.lives <= 0) ? finish() : nextAsk(); };
+function save() { if (G.mode === "daily") store.set("canvas", { n: ROUND, ids: G.qs.map(q => q.id), day: today(), i: G.i + 1, score: G.score, combo: G.combo, maxCombo: G.maxCombo, correct: G.correct, grid: G.grid, log: G.log, times: G.times }); }
+$("nextBtn").onclick = () => { if (!G.locked || G.over) return; (G.fixed ? G.i + 1 >= G.qs.length : G.lives <= 0) ? slide(finish) : slide(nextAsk); };
 
 function finish() {
   G.over = true; const daily = G.mode === "daily", test = G.mode === "test", d = today(), lv = skyFor(G.correct), sky = `${SKY_EMOJI[lv]} ${LEVELS[lv].name} sky`;
   const xpGain = test ? 0 : Math.round(G.score / 10) + (daily ? 25 : 0), before = levelInfo(P.xp); P.xp += xpGain; store.set("xp", P.xp); const after = levelInfo(P.xp); let newBest = false; award("first");
   if (daily) {
     if (P.lastDay !== d) { P.streak = d - P.lastDay === 1 ? P.streak + 1 : 1; P.lastDay = d; store.set("streak", P.streak); store.set("lastDay", d); winDay(G.correct, avg(G.times), P.streak, G.times); }
-    if (G.score > P.best) { newBest = P.best > 0; P.best = G.score; store.set("best", P.best); } P.daily = { day: d, score: G.score, grid: G.grid.join(""), correct: G.correct, times: G.times, streak: P.streak }; store.set("daily", P.daily);
-    if (G.correct === 10) { award("perfect"); splatter(150); } if (G.correct === 10 && boltFor(avg(G.times)) === "g") award("k1"); if (P.streak >= 3) award("streak3"); if (P.streak >= 7) award("streak7");
+    if (G.score > P.best) { newBest = P.best > 0; P.best = G.score; store.set("best", P.best); } P.daily = { n: ROUND, day: d, score: G.score, grid: G.grid.join(""), correct: G.correct, times: G.times, streak: P.streak }; store.set("daily", P.daily);
+    if (G.correct === ROUND) { award("perfect"); splatter(150); } if (G.correct === ROUND && boltFor(avg(G.times)) === "g") award("k1"); if (P.streak >= 3) award("streak3"); if (P.streak >= 7) award("streak7");
   } else if (!test) { if (G.correct > P.endless) { newBest = P.endless > 0; P.endless = G.correct; store.set("endless", P.endless); } if (G.correct >= 15) award("endless15"); }
   if (after.l >= 5) award("lvl5"); if (after.l >= 10) award("lvl10");
   if (V.drip > 0) V.dripOut = V.t; setSky(lv, true); show("end"); scrollTo(0, 0);
@@ -243,12 +326,13 @@ function finish() {
 function recap(log) { $("recap").closest(".tile").classList.toggle("hidden", !log.length); $("recap").innerHTML = log.map(x => `<li class="${x.ok ? "" : "no"}">${esc(x.q)} <b>${esc(x.a)}</b>${x.g && !x.ok ? `<br><span class="muted">You said: ${esc(x.g)}</span>` : ""}</li>`).join(""); }
 function endButtons(mode, r) {
   const daily = mode === "daily", test = mode === "test", d = today();
-  $("endBtns").innerHTML = `<button class="btn gild" id="eShare"><canvas class="spr" data-act="brush"></canvas>Share</button>${daily ? "" : `<button class="btn" id="eEndless">Go again</button>`}<button class="btn quiet" id="eHome">Home</button>`;
+  $("endBtns").innerHTML = test ? `<button class="btn" id="eAgain">Another test round</button><button class="btn quiet" id="eDev">Back to the dev panel</button>` : `<button class="btn gild" id="eShare"><canvas class="spr" data-act="brush"></canvas>Share</button>${daily ? "" : `<button class="btn" id="eEndless">Go again</button>`}<button class="btn quiet" id="eHome">Home</button>`;
   hang($("endBtns")); $("nextLine").classList.toggle("hidden", !daily); tickClock();
-  if (!daily) $("eEndless").onclick = () => start("endless"); $("eHome").onclick = renderHome;
+  if (test) { $("eAgain").onclick = () => start("test", C); $("eDev").onclick = openDev; return; }
+  if (!daily) $("eEndless").onclick = () => slide(() => start("endless")); $("eHome").onclick = renderHome;
   $("eShare").onclick = async () => {
     const url = location.href.split("#")[0], secs = daily && avg(r.times || []), crown = daily && crownFor(r.correct);
-    const text = daily ? `Stroke of Genius #${d}\n${Array.isArray(r.grid) ? r.grid.join("") : r.grid}\n${r.correct}/10${secs ? `, ${secs.toFixed(1)}s a question` : ""}${crown ? `\n👑 ${METAL[crown][0]}${crown === "m" ? "" : " crown"}` : ""}${P.streak ? `${crown ? ", " : "\n"}🔥 ${P.streak} day streak` : ""}\n${url}` : `Stroke of Genius, unlimited: ${r.correct} right, ${r.score} points. Beat that.\n${url}`;
+    const text = daily ? `Stroke of Genius #${d}\n${[...(Array.isArray(r.grid) ? r.grid.join("") : r.grid)].map((c, i) => c + (i % 10 === 9 && i < ROUND - 1 ? "\n" : "")).join("")}\n${r.correct}/${ROUND}${secs ? `, ${secs.toFixed(1)}s a question` : ""}${crown ? `\n👑 ${METAL[crown][0]}${crown === "m" ? "" : " crown"}` : ""}${P.streak ? `${crown ? ", " : "\n"}🔥 ${P.streak} day streak` : ""}\n${url}` : `Stroke of Genius, unlimited: ${r.correct} right, ${r.score} points. Beat that.\n${url}`;
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); $("eShare").textContent = "Copied! Go brag."; } } catch {}
   };
 }

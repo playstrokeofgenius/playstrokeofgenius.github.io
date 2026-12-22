@@ -71,10 +71,9 @@ function host(t,x0,y0,mouth,mood,e){                                            
   if(shut){box(x0+24,y0+23+br,8,5,a.p[a.d[19*72+34]]);box(x0+41,y0+23+br,7,5,a.p[a.d[19*72+34]]);box(x0+24,y0+27+br,8,1,INK);box(x0+41,y0+27+br,7,1,INK)}
 }
 function talk(t,e,line,style,mood){                                                // paint-filled speech box with the host in front
-  const y0=100,h=56,bright=x=>palFor(style,x,0).sky[42];
-  for(let y=0;y<h;y++)for(let x=6;x<250;x++){const ed=Math.min(x-6,249-x,y,h-1-y);
-    if(ed<1&&(x===6||x===249)&&(y===0||y===h-1))continue;
-    F[(y0+y)*W+x]=ed<1?INK:ed<3?(strokeAt(x+y,y,1,34)>26?WHITE:bright(x)):ed<4?INK:palFor(style,x,0).sky[clamp(strokeAt(x,y,1,18)*.2|0,0,9)]}
+  const y0=100,h=56;
+  for(let y=0;y<h;y++)for(let x=6;x<250;x++){
+    F[(y0+y)*W+x]=palFor(style,x,0).sky[clamp(strokeAt(x,y,1,18)*.2|0,0,9)]}
   const shown=Math.max(0,(e-.15)*24|0),on=shown<line.length&&e>.15,ch=line[shown]||'';
   const big=mood==='scream'&&e<.9,m=big?8:on?(/[aeiouAEIOU]/.test(ch)?3:/[ .,!?]/.test(ch)?-9:(t*11|0)%2?-1:-6):-9;
   host(t,10,83,m,mood==='scream'?'happy':mood,e);

@@ -1,8 +1,8 @@
 // Rewards and day results: a streak for days in a row, crowns for right answers, bolts for speed, and the two bell curves.
 const METAL = { m: ["Masterpiece", "#7fb4ff", "#1c3a9c", "#ffffff"], p: ["Platinum", "#a8f0f0", "#3c93a8", "#ffffff"], g: ["Gold", "#ffd43c", "#c07c10", "#fff6c0"], s: ["Silver", "#c3c8d6", "#666d82", "#ffffff"], b: ["Bronze", "#e08a4a", "#8a4418", "#ffd2ac"] };
-const CROWN_RULES = [["m", 10, "10"], ["p", 9, "9"], ["g", 8, "8"], ["s", 6, "6 or 7"], ["b", 4, "4 or 5"]];
+const CROWN_RULES = [["m", 19, "19 or 20"], ["p", 18, "18"], ["g", 15, "15 to 17"], ["s", 11, "11 to 14"], ["b", 6, "6 to 10"]];
 const BOLT_RULES = [["g", 4, "under 4 seconds"], ["s", 5.5, "under 5.5 seconds"], ["b", 7, "under 7 seconds"]];
-const SPEED_MIN = 5; // right answers needed before a day gets a speed rating, so one lucky fast answer is not enough
+const SPEED_MIN = 10; // right answers needed before a day gets a speed rating, so one lucky fast answer is not enough
 const crownFor = right => (CROWN_RULES.find(r => right >= r[1]) || [""])[0];
 const boltFor = secs => secs == null ? "" : (BOLT_RULES.find(r => secs < r[1]) || [""])[0];
 
@@ -40,8 +40,8 @@ const crownIcon = (m, won, size) => icon(m === "m" ? "master" : "crown", won ? m
 const tally = won => CROWN_RULES.map(([m]) => `<span class="${won[m] ? "" : "none"}">${crownIcon(m, won[m], 22)}<b>${won[m]}</b></span>`).join("");
 
 // ---- how a day compares. There is no server collecting scores, so this is a best guess at a typical player, not real people.
-// right: about 5.5 of 10, give or take 2.1. speed: about 7.2 seconds per right answer, give or take 1.9.
-const TYPICAL = { right: 5.5, rightSd: 2.1, secs: 7.2, secsSd: 1.9 };
+// right: about 11 of 20, give or take 3.6. speed: about 7.2 seconds per right answer, give or take 1.9.
+const TYPICAL = { right: 11, rightSd: 3.6, secs: 7.2, secsSd: 1.9 };
 const chance = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), p = .3989423 * Math.exp(-z * z / 2) * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
 const pct = z => Math.max(1, Math.min(99, Math.round(chance(z) * 100)));
 const avg = times => { const a = times.filter(x => x != null); return a.length ? a.reduce((x, y) => x + y) / a.length : null; };
@@ -68,38 +68,40 @@ function bell(z, { you, ticks, low, high, zones = [] }) {
   s += `<rect x="${x - 4}" y="26" width="8" height="${base - 24}" fill="#0b0b1c"/><rect x="${x - 2}" y="26" width="4" height="${base - 26}" fill="#fffdf2"/>` + tag(x, 4, `You ${you}`, 40 + String(you).length * 10);
   return `<svg class="bell" viewBox="0 0 320 ${zones.length ? 214 : 190}" aria-hidden="true" shape-rendering="crispEdges">${s}</svg>`;
 }
-// how typical scores spread from 0 to 10, with the line underneath
+// how typical scores spread from 0 to 20, with the line underneath
 function tenLine(right) {
-  const X = i => 15 + i * 29, base = 92, share = Array.from({ length: 11 }, (_, i) => (i === 10 ? 1 : chance((i + .5 - TYPICAL.right) / TYPICAL.rightSd)) - (i ? chance((i - .5 - TYPICAL.right) / TYPICAL.rightSd) : 0)); let s = "";
-  share.forEach((p, i) => { const m = crownFor(i), h = Math.max(3, Math.round(p * 380)); s += `<rect x="${X(i) - 11}" y="${base - h}" width="22" height="${h}" fill="${m ? TIER[m] : "#ff7a4a"}" opacity="${i === right ? 1 : .42}"/>${i === right ? `<rect x="${X(i) - 11}" y="${base - h}" width="22" height="3" fill="#fffdf2"/>` : ""}<text x="${X(i)}" y="${base - h - 5}" text-anchor="middle" class="tiny">${Math.round(p * 100)}%</text>`; });
-  s += `<rect x="12" y="103" width="296" height="8" fill="#0b0b1c"/><rect x="15" y="105" width="290" height="4" fill="#ffffff" opacity=".35"/><rect x="15" y="105" width="${right * 29}" height="4" fill="#fffdf2"/>`;
-  for (let i = 0; i <= 10; i++) s += `<rect x="${X(i) - 2}" y="101" width="4" height="12" fill="${i <= right ? "#fffdf2" : "#b08a8a"}"/>` + (i === right ? "" : `<text x="${X(i)}" y="133" text-anchor="middle" class="num">${i}</text>`);
+  const STEP = 290 / ROUND, BW = STEP - 3, X = i => 15 + i * STEP, base = 92, share = Array.from({ length: ROUND + 1 }, (_, i) => (i === ROUND ? 1 : chance((i + .5 - TYPICAL.right) / TYPICAL.rightSd)) - (i ? chance((i - .5 - TYPICAL.right) / TYPICAL.rightSd) : 0)); let s = "";
+  share.forEach((p, i) => { const m = crownFor(i), h = Math.max(3, Math.round(p * 620)); s += `<rect x="${X(i) - BW / 2}" y="${base - h}" width="${BW}" height="${h}" fill="${m ? TIER[m] : "#ff7a4a"}" opacity="${i === right ? 1 : .42}"/>${i === right ? `<rect x="${X(i) - BW / 2}" y="${base - h}" width="${BW}" height="3" fill="#fffdf2"/><text x="${Math.max(14, Math.min(306, X(i)))}" y="${base - h - 5}" text-anchor="middle" class="num">${Math.max(1, Math.round(p * 100))}%</text>` : ""}`; });
+  s += `<rect x="12" y="103" width="296" height="8" fill="#0b0b1c"/><rect x="15" y="105" width="290" height="4" fill="#ffffff" opacity=".35"/><rect x="15" y="105" width="${right * STEP}" height="4" fill="#fffdf2"/>`;
+  for (let i = 0; i <= ROUND; i++) s += `<rect x="${X(i) - 1.5}" y="101" width="3" height="12" fill="${i <= right ? "#fffdf2" : "#b08a8a"}"/>` + (i % 5 || Math.abs(i - right) < 2 ? "" : `<text x="${X(i)}" y="133" text-anchor="middle" class="num">${i}</text>`);
   s += `<rect x="${X(right) - 9}" y="97" width="18" height="20" fill="#0b0b1c"/><rect x="${X(right) - 6}" y="100" width="12" height="14" fill="#ffd43c"/>` + tag(X(right), 118, right, 24);
-  for (const [a, b, m] of [[4, 5, "b"], [6, 7, "s"], [8, 8, "g"], [9, 9, "p"], [10, 10, "m"]]) { icon("crown", m); s += `<rect x="${X(a) - 13}" y="146" width="${(b - a) * 29 + 26}" height="24" fill="#0b0b1c" opacity=".55"/><rect x="${X(a) - 13}" y="143" width="${(b - a) * 29 + 26}" height="4" fill="${TIER[m]}"/><image href="${iconCache[(m === "m" ? "master" : "crown") + m][0]}" x="${(X(a) + X(b)) / 2 - 10}" y="149" width="20" height="18.700" style="image-rendering:pixelated"/>`; }
-  return `<svg class="bell" viewBox="0 0 320 172" role="img" aria-label="${right} of 10 right" shape-rendering="crispEdges">${s}<text x="0" y="163">Crowns</text></svg>`;
+  for (const [a, b, m] of CROWN_RULES.map(([m, from], k) => [from, k ? CROWN_RULES[k - 1][1] - 1 : ROUND, m])) { icon("crown", m); s += `<rect x="${X(a) - BW / 2}" y="146" width="${(b - a) * STEP + BW}" height="24" fill="#0b0b1c" opacity=".55"/><rect x="${X(a) - BW / 2}" y="143" width="${(b - a) * STEP + BW}" height="4" fill="${TIER[m]}"/><image href="${iconCache[(m === "m" ? "master" : "crown") + m][0]}" x="${(X(a) + X(b)) / 2 - 10}" y="149" width="20" height="18.700" style="image-rendering:pixelated"/>`; }
+  return `<svg class="bell" viewBox="0 0 320 172" role="img" aria-label="${right} of ${ROUND} right" shape-rendering="crispEdges">${s}<text x="0" y="163">Crowns</text></svg>`;
 }
-// one bar for each question: how long it took and which speed it earned
-function eachQ(times) {
+// one bar for each question, ten to a row: how long it took and which speed it earned
+const eachQ = times => Array.from({ length: ROUND / 10 }, (_, k) => tenQ(times, k * 10)).join("");
+function tenQ(times, from) {
   const X = i => 49 + i * 28, base = 138, H = 122, top = Math.max(9, ...times.filter(t => t != null)), y = v => Math.round(base - v / top * H); let s = "", lines = "";
   for (let i = 0; i < 10; i++) {
-    const t = times[i], m = boltFor(t); s += `<text x="${X(i)}" y="${base + 20}" text-anchor="middle" class="num">${i + 1}</text>`;
+    const t = times[from + i], m = boltFor(t); s += `<text x="${X(i)}" y="${base + 20}" text-anchor="middle" class="num">${from + i + 1}</text>`;
     if (t == null) { s += [[0, 0], [4, 4], [8, 8], [12, 12], [12, 0], [8, 4], [4, 8], [0, 12]].map(([a, b]) => `<rect x="${X(i) - 8 + a}" y="${base - 22 + b}" width="4" height="4" fill="#ff5a6a"/>`).join(""); continue; }
     const h = Math.max(4, base - y(t)), tall = h > 26; s += `<rect x="${X(i) - 13}" y="${base - h - 2}" width="26" height="${h + 2}" fill="#0b0b1c"/><rect x="${X(i) - 11}" y="${base - h}" width="22" height="${h}" fill="${m ? TIER[m] : "#ff7a8a"}"/><rect x="${X(i) - 11}" y="${base - h}" width="22" height="3" fill="#ffffff" opacity=".6"/><text x="${X(i)}" y="${tall ? base - h + 18 : base - h - 6}" text-anchor="middle" class="${tall ? "in" : "num"} tiny">${t.toFixed(1)}</text>`;
   }
   for (const [m, v] of BOLT_RULES) { lines += `<text x="30" y="${y(v) + 5}" text-anchor="end" class="tiny" style="fill:${TIER[m]}">${v}s</text>`; for (let x = 33; x < 320; x += 8) lines += `<rect x="${x}" y="${y(v)}" width="4" height="2" fill="${TIER[m]}" opacity=".75"/>`; }
   return `<svg class="bell" viewBox="0 0 320 162" aria-hidden="true" shape-rendering="crispEdges">${lines}${s}<rect x="33" y="${base}" width="287" height="3" fill="#fffdf2"/></svg>`;
 }
+const right20 = n => n === ROUND ? "Every single one. A masterpiece." : "One miss, and still a masterpiece.";
 const facts = list => `<div class="facts">${list.map(([a, b]) => `<div><b>${a}</b><small>${b}</small></div>`).join("")}</div>`;
 const steps = z => Math.abs(z) < .15 ? "Right at average" : `${Math.abs(z).toFixed(1)} steps ${z > 0 ? "above" : "below"}`;
 function dayCard({ correct, times = [], streak }) {
   const secs = avg(times), r = crownFor(correct), b = boltFor(correct >= SPEED_MIN ? secs : null), zAll = overallZ(correct, secs), all = pct(zAll), zs = secs == null ? 0 : speedZ(secs), fast = secs == null ? null : pct(zs), sec = secs == null ? "" : secs.toFixed(1), T = TYPICAL;
-  const hits = times.filter(t => t != null), ptsRight = correct * 5, ptsFast = Math.round((worth(correct, secs) - correct) * 5), mid = worth(T.right, T.secs) * 5, sd = Math.hypot(T.rightSd * (2 - T.secs / 15), T.right * T.secsSd / 15) * 5, SZ = v => (T.secs - v) / T.secsSd;
-  const won = [["crown", r, r === "m" ? "Masterpiece" : r ? `${METAL[r][0]} crown` : "No crown yet", `${correct} of 10 right`], ["bolt", b, b ? `${METAL[b][0]} speed` : "No speed yet", secs == null ? "Right answers only" : correct < SPEED_MIN ? `Needs ${SPEED_MIN} right` : `${sec} sec average`], ["fire", streak ? "g" : "", `${streak} day streak`, streak ? "Come back tomorrow" : "Starts today"]];
+  const hits = times.filter(t => t != null), PT = 50 / ROUND, ptsRight = Math.round(correct * PT), ptsFast = Math.round(worth(correct, secs) * PT) - ptsRight, mid = worth(T.right, T.secs) * PT, sd = Math.hypot(T.rightSd * (2 - T.secs / 15), T.right * T.secsSd / 15) * PT, SZ = v => (T.secs - v) / T.secsSd;
+  const won = [["crown", r, r === "m" ? "Masterpiece" : r ? `${METAL[r][0]} crown` : "No crown yet", `${correct} of ${ROUND} right`], ["bolt", b, b ? `${METAL[b][0]} speed` : "No speed yet", secs == null ? "Right answers only" : correct < SPEED_MIN ? `Needs ${SPEED_MIN} right` : `${sec} sec average`], ["fire", streak ? "g" : "", `${streak} day streak`, streak ? "Come back tomorrow" : "Starts today"]];
   return `<div class="won">${won.map(([k, m, t, s]) => `<div class="c-${k}">${icon(k, m, 62)}<b>${t}</b><small>${s}</small></div>`).join("")}</div>
     <section class="graph g-all"><h3><span>Overall</span><b>${all}%</b></h3><p>Right and fast together. You beat about ${all} in 100 typical players.</p>${bell(zAll, { you: ptsRight + ptsFast, ticks: [-2, -1, 0, 1, 2].map(v => Math.max(0, Math.round(mid + v * sd))), low: "Lower score", high: "Higher score" })}${facts([[ptsRight + ptsFast, "score out of 100"], [ptsRight, "from right answers"], [ptsFast, "from speed"]])}<p class="key">${steps(zAll)}. Each color is one step from average, with how many people land there.</p></section>
     <section class="graph g-fast"><h3><span>Speed</span><b>${fast == null ? "None" : fast + "%"}</b></h3>${fast == null ? `<p>Get one right to see your speed.</p>` : `<p>Right answers only. You were faster than about ${fast} in 100 typical players.</p>${bell(zs, { you: sec + "s", ticks: [-2, -1, 0, 1, 2].map(v => (T.secs - v * T.secsSd).toFixed(1) + "s"), low: "Slower", high: "Faster", zones: [[SZ(7), SZ(5.5), "b", "7s"], [SZ(5.5), SZ(4), "s", "5.5s"], [SZ(4), 3.2, "g", "Under 4s"]] })}${facts([[sec + "s", "your average"], [Math.min(...hits).toFixed(1) + "s", "fastest"], [Math.max(...hits).toFixed(1) + "s", "slowest"]])}`}</section>
     <section class="graph g-each"><h3><span>Question by question</span></h3><p>Seconds for each right answer. An X is a miss.</p>${eachQ(times)}${facts(BOLT_RULES.map(([m, , how]) => [`${icon("bolt", m, 22)} ${hits.filter(t => boltFor(t) === m).length}`, { g: "under 4 sec", s: "4 to 5.5 sec", b: "5.5 to 7 sec" }[m]]))}</section>
-    <section class="graph g-right"><h3><span>Right answers</span><b>${correct} of 10</b></h3><p>${r === "m" ? "Every single one. A masterpiece." : (([m, n]) => `${n - correct} more for ${m === "m" ? "a Masterpiece" : `the ${METAL[m][0].toLowerCase()} crown`}.`)([...CROWN_RULES].reverse().find(x => x[1] > correct))} Bars show how often a typical player gets each score.</p>${tenLine(correct)}</section>
+    <section class="graph g-right"><h3><span>Right answers</span><b>${correct} of ${ROUND}</b></h3><p>${r === "m" ? right20(correct) : (([m, n]) => `${n - correct} more for ${m === "m" ? "a Masterpiece" : `the ${METAL[m][0].toLowerCase()} crown`}.`)([...CROWN_RULES].reverse().find(x => x[1] > correct))} Bars show how often a typical player gets each score.</p>${tenLine(correct)}</section>
     <p class="fine">Percentages are estimates against a typical player, not live scores from other people.</p>`;
 }
 

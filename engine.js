@@ -1,5 +1,5 @@
 // Picks questions from the bank using the settings in config.js.
-const LEVEL_NAMES = ["", "Warm-up", "Easy", "Medium", "Hard", "Brutal"], ROUND = 10;
+const LEVEL_NAMES = ["", "Warm-up", "Easy", "Medium", "Hard", "Brutal"], ROUND = 20;
 const qid = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 const NUMW = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
 const TENS = { thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
@@ -19,8 +19,10 @@ function accepted(line) {
 }
 const BANK = Object.entries(BANK_TEXT).flatMap(([cat, t]) => t.trim().split("\n").map(l => {
   const [d, q, a] = l.split("|"), show = a.split("/")[0].replace(/[()]/g, "");
-  return { id: qid(q), cat, d: +d, q, show: show[0].toUpperCase() + show.slice(1), ok: accepted(a) };
+  return { id: qid(q), cat, d: +d, q, a, show: show[0].toUpperCase() + show.slice(1), ok: accepted(a) };
 }));
+if (typeof NEW_ONES !== "undefined") for (const q of BANK) if (NEW_ONES.has(q.q)) q.fresh = true; // still waiting for a yes in the preview
+const BYID = new Map(BANK.map(q => [q.id, q]));
 const KNOWN = new Set([...BANK.flatMap(q => q.ok.map(tight)), ...DECOYS.split("|").map(x => tight(norm(x)))]);
 function editDistance(a, b) {
   let p = Array.from({ length: b.length + 1 }, (_, i) => i), pp;
@@ -37,9 +39,11 @@ function exact(q, guess) {
   });
 }
 // every answer in the game, right or wrong, as something a player might have been trying to spell
+let learn; // teaches the typo helper the answers of a reworded question
 const VOCAB = (() => {
   const seen = new Set(), out = [], add = (text, cat, id) => { const t = tight(norm(text)); if (t.length < 3 || /\d/.test(t) || seen.has(t)) return; seen.add(t); out.push({ text: text[0].toUpperCase() + text.slice(1), t, words: norm(text).split(" "), cat, id }); };
-  for (const [cat, body] of Object.entries(BANK_TEXT)) for (const l of body.trim().split("\n")) { const f = l.split("|"), id = qid(f[1]); for (const a of f[2].split("/")) { add(a.replace(/[()]/g, ""), cat, id); const short = a.replace(/\([^)]*\)/g, " ").trim(); if (short) add(short.replace(/\s+/g, " "), cat, id); } }
+  learn = (line, cat, id) => { for (const a of line.split("/")) { add(a.replace(/[()]/g, ""), cat, id); const short = a.replace(/\([^)]*\)/g, " ").trim(); if (short) add(short.replace(/\s+/g, " "), cat, id); } };
+  for (const q of BANK) learn(q.a, q.cat, q.id);
   for (const w of DECOYS.split("|")) add(w, "", ""); return out;
 })();
 // up to three known answers this could be a misspelling of, closest first. They come from the whole game, so a suggestion is not a hint.
@@ -56,13 +60,26 @@ function suggest(q, guess) {
   for (const { v, far } of found) { if (out.length === 3 || far > best + 1.6) break; const k = v.id || v.t; if (ids.has(k)) continue; ids.add(k); out.push(v.text); }
   return out;
 }
+// ---- choices made by hand (picks.js)
+const PICKS = { off: new Set(), days: {} };
+const lineOf = (q, a, d) => { const show = a.split("/")[0].replace(/[()]/g, "").trim(); return { q, a, d, show: show[0].toUpperCase() + show.slice(1), ok: accepted(a) }; };
+function applyPicks({ edits = {}, off = [], days = {} } = {}) {
+  for (const q of BANK) {
+    const e = edits[q.id]; if (!e && !q.was) continue; q.was ??= { q: q.q, a: q.a, d: q.d, show: q.show, ok: q.ok };
+    Object.assign(q, e ? lineOf(e.q, e.a, e.d) : q.was); if (e) { q.ok.forEach(a => KNOWN.add(tight(a))); learn(q.a, q.cat, q.id); } else delete q.was;
+  }
+  PICKS.off = new Set(off); PICKS.days = Object.fromEntries(Object.entries(days).map(([date, ids]) => [dayOf(date), ids]));
+}
+const DAY1 = Date.UTC(2026, 10, 19), dayOf = date => Math.round((Date.parse(date + "T00:00:00Z") - DAY1) / 864e5) + 1, dateOf = day => new Date(DAY1 + (day - 1) * 864e5).toISOString().slice(0, 10);
+applyPicks(typeof PICKED === "undefined" ? {} : PICKED);
 const num = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== "" ? Math.min(hi, Math.max(lo, Math.round(+v))) : d;
 function cleanConfig(c = {}) {
   const base = { mix: [15, 30, 32, 16, 7], cats: {} };
   const o = {
     mix: base.mix.map((v, i) => num(c.mix?.[i], 0, 100, v)), order: c.order === "shuffle" ? "shuffle" : "ramp",
-    seconds: num(c.seconds, 5, 60, 15), perColor: num(c.perColor, 1, 5, 2), lives: num(c.lives, 1, 5, 3), golden: num(c.golden, 0, 50, 12), sky: num(c.sky, 0, 6, 1),
+    seconds: num(c.seconds, 5, 60, 15), perColor: num(c.perColor, 1, 5, 4), lives: num(c.lives, 1, 5, 3), golden: num(c.golden, 0, 50, 12), sky: num(c.sky, 0, 6, 1),
     man: ["goya", "cigar"].includes(c.man) ? c.man : "scream",
+    right: /^[a-z]+$/.test(c.right || "") ? c.right : "classic", wrong: /^[a-z]+$/.test(c.wrong || "") ? c.wrong : "classic",
     logo: /^[a-zA-Z]+$/.test(c.logo || "") ? c.logo : "sixF",
     font: /^[a-z0-9-]+$/.test(c.font || "") ? c.font : "vt323",
     cats: Object.fromEntries(Object.keys(CATS).map(k => [k, num(c.cats?.[k], 0, 5, 3)])), tweaks: {},
@@ -74,10 +91,11 @@ function cleanConfig(c = {}) {
 }
 const LIVE = cleanConfig(typeof CONFIG === "undefined" ? {} : CONFIG);
 // questions this config allows, grouped by category and difficulty
-function pools(cfg) {
+// all: also the ones turned off by hand, at their first difficulty
+function pools(cfg, all = false) {
   const p = {};
   for (const q of BANK) {
-    const t = cfg.tweaks[q.id], d = t ?? q.d;
+    const t = cfg.tweaks[q.id], d = t ?? (all && q.was ? q.was.d : q.d); if (all ? q.fresh : PICKS.off.has(q.id)) continue;
     if (!d || !cfg.cats[q.cat]) continue;
     ((p[q.cat] ??= [, [], [], [], [], []])[d]).push({ ...q, d });
   }
@@ -106,12 +124,28 @@ function makeRound(cfg, r, avoid = new Set(), p = pools(cfg)) {
   if (cfg.order === "shuffle") for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; }
   const out = s.map(d => drawOne(cfg, p, d, r, used, count)); if (cfg.order === "ramp") out.sort((a, b) => a.d - b.d); return out;
 }
-// everyone gets the same daily, and nothing repeats within two weeks
-function dailyRound(cfg, day, seeded) {
-  const p = pools(cfg), recent = []; let round;
-  for (let d = 1; d <= day; d++) { const r = seeded(d * 7919); for (let i = 0; i < 5; i++) r(); round = makeRound(cfg, r, new Set(recent.flat()), p); recent.push(round.map(q => q.id)); if (recent.length > 13) recent.shift(); }
-  return round;
+// everyone gets the same daily, and nothing repeats within two weeks. Days are drawn from the whole bank first, and only then
+// are single questions swapped (turned off, or needed for a day chosen by hand), so one change never reshuffles everything.
+const GAP = 13;
+function dailyRounds(cfg, last, seeded, auto = 0) { // auto: a day to draw as if nobody had chosen it
+  const all = pools(cfg, true), good = Object.values(pools(cfg)), drawn = [], out = [];
+  const chosen = d => d !== auto && PICKS.days[d] ? PICKS.days[d].filter(id => BYID.has(id) && !PICKS.off.has(id)) : null;
+  for (let d = 1; d <= last; d++) {
+    const r = seeded(d * 7919); for (let i = 0; i < 5; i++) r(); const raw = makeRound(cfg, r, new Set(drawn.slice(-GAP).flat()), all); drawn.push(raw.map(q => q.id));
+    const mine = chosen(d), taken = new Set(out.slice(-GAP).flat().map(q => q.id)); for (let k = d + 1; k <= d + GAP; k++) (chosen(k) || []).forEach(id => taken.add(id));
+    const used = new Set(mine || []);
+    const spare = (q, slot) => { // the same stand-in every time, from the same category and difficulty when there is one
+      const list = good.flatMap(p => p.flat()).filter(x => !taken.has(x.id) && !used.has(x.id)), score = x => Math.abs(x.d - q.d) * 10 + (x.cat === q.cat ? 0 : 1) - (x.fresh ? 2 : 0); let best, bs;
+      for (const x of list) { const s = [score(x), qid(x.id + ":" + d + ":" + slot)]; if (!best || s[0] < bs[0] || s[0] === bs[0] && s[1] < bs[1]) { best = x; bs = s; } } return best || q;
+    };
+    let round;
+    if (mine) { round = mine.slice(0, ROUND).map(id => ({ ...BYID.get(id) })); for (let i = 0; round.length < ROUND; i++) { const q = spare(raw[round.length], i); used.add(q.id); round.push(q); } }
+    else { const keep = raw.map(q => PICKS.off.has(q.id) || taken.has(q.id) ? null : q); keep.forEach(q => q && used.add(q.id)); round = keep.map((q, i) => { if (q) return { ...q, d: cfg.tweaks[q.id] ?? BYID.get(q.id).d }; const x = spare(raw[i], i); used.add(x.id); return x; }); if (cfg.order === "ramp") round.sort((a, b) => a.d - b.d); }
+    out.push(round);
+  }
+  return out;
 }
+const dailyRound = (cfg, day, seeded) => dailyRounds(cfg, day, seeded)[day - 1];
 // endless climbs through the same mix, from its easy end to its hard end
 function endlessLevel(cfg, i, r) {
   const t = cfg.mix.reduce((a, b) => a + b, 0), k = Math.min(1, i / 15); let u = (cfg.order === "ramp" ? k * .6 + r() * .4 : r()) * t;

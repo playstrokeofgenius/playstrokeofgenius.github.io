@@ -196,7 +196,10 @@ geo: `
 5|What country used to be called Persia?|Iran
 5|What country used to be called Ceylon?|Sri Lanka
 5|What country used to be called Burma?|Myanmar
-5|What city used to be called Constantinople?|Istanbul`,
+5|What city used to be called Constantinople?|Istanbul
+3|Which South American country is named after the equator?|Ecuador
+5|What is the smallest country on the African mainland?|(The) Gambia
+`,
 sci: `
 1|What do you call an animal that only eats plants?|herbivore/vegetarian/vegan
 1|What is H2O better known as?|water
@@ -353,7 +356,10 @@ sci: `
 5|What do you call the study of insects?|entomology
 5|What do you call the study of birds?|ornithology
 5|What do you call the fluid in your joints?|synovial (fluid)
-5|What is the hardest substance in the human body?|enamel/tooth enamel`,
+5|What is the hardest substance in the human body?|enamel/tooth enamel
+3|Which organ can grow back after part of it is removed?|liver
+4|Which planet has a day that lasts longer than its year?|Venus
+`,
 ani: `
 1|What is a group of lions called?|Pride
 1|What is a baby frog called?|tadpole/polliwog
@@ -494,7 +500,9 @@ ani: `
 5|What is the only mammal with scales?|pangolin
 5|What animal has the scientific name Canis lupus?|wolf/gray wolf/grey wolf
 5|What do you call a female donkey?|jenny/jennet
-5|What do you call a male bee whose job is to mate?|drone`,
+5|What do you call a male bee whose job is to mate?|drone
+4|Which animal's droppings come out shaped like cubes?|wombat/wombats
+`,
 his: `
 1|Who was the first president of the United States?|(George) Washington
 1|What ship did the Pilgrims sail to America?|Mayflower
@@ -624,7 +632,10 @@ his: `
 5|What was the name of the plane that dropped the first atomic bomb?|Enola Gay
 5|What country did the U.S. buy the Virgin Islands from?|Denmark
 5|Which U.S. president never married?|(James) Buchanan
-5|What was the last name of the last Russian royal family?|Romanov/Romanovs/Romanoff`,
+5|What was the last name of the last Russian royal family?|Romanov/Romanovs/Romanoff
+4|Which U.S. president was never elected president or vice president?|(Gerald) Ford
+5|Which ship picked up the Titanic's survivors?|(RMS) Carpathia
+`,
 wrd: `
 1|Finish the phrase: "The early bird catches the..."|Worm
 1|Finish the phrase: "Don't judge a book by its..."|Cover
@@ -817,7 +828,10 @@ wrd: `
 5|What is the name for the squiggly line in "ñ"?|tilde
 5|What do you call a sentence that uses every letter of the alphabet?|pangram
 5|What do you call a mix-up of first sounds, like "belly jeans" for "jelly beans"?|spoonerism
-5|What do you call using the wrong similar-sounding word by mistake, like "dance the flamingo"?|malapropism`,
+5|What do you call using the wrong similar-sounding word by mistake, like "dance the flamingo"?|malapropism
+4|Which five-letter word sounds the same if you drop its last four letters?|queue
+4|What is the only number whose letters are in alphabetical order when spelled out?|40
+`,
 fod: `
 1|What are French fries made from?|potatoes/potato
 1|What is the main ingredient in guacamole?|avocado/avocados
@@ -948,7 +962,9 @@ fod: `
 5|What Japanese beef is famous for its marbling?|wagyu/kobe
 5|What French dish is chicken cooked in red wine?|coq au vin
 5|What fermented tea is fizzy and starts with K?|kombucha
-5|What chewy balls are in bubble tea?|tapioca/tapioca pearls/boba`,
+5|What chewy balls are in bubble tea?|tapioca/tapioca pearls/boba
+4|Which country was Hawaiian pizza invented in?|Canada
+`,
 scr: `
 1|What kind of fish is Nemo?|clownfish/clown fish/clown
 1|What is the name of the snowman in Frozen?|Olaf
@@ -1077,7 +1093,9 @@ scr: `
 5|What award honors the best of Broadway theater?|Tony/Tonys/Tony Award
 5|What award honors the worst movies of the year?|Razzie/Razzies/Golden Raspberry
 5|What do you call winning an Emmy, Grammy, Oscar and Tony?|EGOT
-5|What is the most famous scream sound effect in movies called?|Wilhelm (scream)`,
+5|What is the most famous scream sound effect in movies called?|Wilhelm (scream)
+3|In The Office, what does Kevin spill all over the floor?|chili
+`,
 mus: `
 1|How many strings does a standard guitar have?|6
 1|Which singer is known as the Queen of Pop?|Madonna
@@ -1189,7 +1207,9 @@ mus: `
 5|What Russian composed Swan Lake and The Nutcracker?|(Pyotr) Tchaikovsky/Tchaikovsky
 5|What composer wrote the Brandenburg Concertos?|(Johann Sebastian) Bach/JS Bach
 5|What do you call the clef used for higher notes?|treble (clef)/G clef
-5|What do you call a note raised by a half step?|sharp`,
+5|What do you call a note raised by a half step?|sharp
+4|Which rock band has a drummer with one arm?|Def Leppard
+`,
 spo: `
 1|How many points is a basketball free throw worth?|1
 1|In which sport do you try to get a strike or a spare?|bowling
@@ -1326,7 +1346,9 @@ spo: `
 5|What trophy goes to the best college football player?|Heisman (Trophy)
 5|What award goes to the best pitcher in baseball?|Cy Young (Award)
 5|What do you call three under par on one hole?|albatross/double eagle
-5|What fencing weapon starts with E?|epee`,
+5|What fencing weapon starts with E?|epee
+3|What sport has been played on the Moon?|golf
+`,
 brd: `
 1|Which company has a logo of golden arches?|McDonald's
 1|Which company makes the iPhone?|Apple
@@ -1451,7 +1473,10 @@ brd: `
 5|What was Nike's original company name?|Blue Ribbon Sports
 5|Which company did Jeff Bezos almost name "Cadabra"?|Amazon
 5|What early internet company was famous for "You've Got Mail"?|AOL/America Online
-5|What popular 1990s web browser starts with N?|Netscape (Navigator)`,
+5|What popular 1990s web browser starts with N?|Netscape (Navigator)
+3|Which delivery company hides an arrow in its logo?|FedEx/Federal Express
+4|Which video game company started out making playing cards in 1889?|Nintendo
+`,
 hom: `
 1|What do you use to boil water for tea?|kettle/tea kettle/pot/teapot/tea pot
 1|How many hours are in two days?|48
@@ -1611,7 +1636,9 @@ hom: `
 5|What do you call the little posts that hold up a stair handrail?|balusters/baluster/spindles/spindle
 5|What do you call a small dome on top of a roof, often with windows?|cupola
 5|What do you call a person who studies or makes maps?|cartographer
-5|What do you call a person who stuffs animals?|taxidermist`,
+5|What do you call a person who stuffs animals?|taxidermist
+4|What is the birthstone for July?|ruby
+`,
 art: `
 1|Who wrote Romeo and Juliet?|(William) Shakespeare
 1|Name one of the three primary colors of paint.|red/yellow/blue
@@ -1729,7 +1756,10 @@ art: `
 5|What was George Orwell's real name?|(Eric) Blair
 5|What Japanese artist made The Great Wave?|(Katsushika) Hokusai
 5|What artist sculpted The Thinker?|(Auguste) Rodin
-5|What museum in Florence holds The Birth of Venus?|Uffizi/The Uffizi/Uffizi Gallery`,
+5|What museum in Florence holds The Birth of Venus?|Uffizi/The Uffizi/Uffizi Gallery
+4|Which Dr. Seuss book uses only 50 different words?|Green Eggs and Ham
+5|What was the painter Caravaggio's first name?|Michelangelo
+`,
 gam: `
 1|What color is Pac-Man?|yellow
 1|What is the name of Mario's brother?|Luigi
@@ -1849,7 +1879,10 @@ gam: `
 5|What chess opening starts with the queen's pawn to d4, then c4?|Queen's Gambit
 5|What famous internet prank links to a Rick Astley song?|Rickroll/rickrolling/rick roll
 5|What cheat code starts up, up, down, down?|Konami (code)
-5|What was the first home video game console, released in 1972?|(Magnavox) Odyssey`,
+5|What was the first home video game console, released in 1972?|(Magnavox) Odyssey
+3|Which puzzle video game was invented in Moscow in the 1980s?|Tetris
+5|Which Pac-Man ghost is orange?|Clyde
+`,
 };
 // real but wrong answers that sit close to a right one, so the spelling checker never waves them through
 const DECOYS = `100°F|1905|1918|1939|1944|1946|1985|1987|2005|2008|212°F|A bus ride|A feather|A negative|AB positive|Abolition|Acidic|Acronym|Albania|Allstate|Aloe|Altai|Altamont|Altimeter|Alto|Andy|Angola|Antalya|Anthology|Antimony|Antz|Aphelion|Applied|Argon|Arkansas|Armenia|Ashley|Astana|Asterisk|Asteroids|Astraphobia|Auckland|Author|Avery|B negative|Badger|Bahamas|Bamako|Banjo|Basic|Batter|Beaufort|Being alone|Belgium|Bernini|Berries|Best man|Bhutan|Black Sabbath|Black beans|Blank|Blender|Blue tang|Boat|Boccaccio|Bosch|Botswana|Brass|Brazil|Brix|Brown|Bryology|Bulgaria|Burlington|Butter|Béchamel|Caliper|Capsule|Card|Caret|Carrots|Carthage|Cashew|Caspian|Caucus|Ceylon|Chain|Charm|Cher|China|Chisel|Chuck|Claim|Clarinet|Coleco|Collage|Columbus|Condensation|Condor|Contralto|Cotton|Cuba|Cumin|Cuvée|Córdoba|Daisy|Danube|Dark|Darts|Date|Denali|Deposition|Dexterous|Dice|Dimmer|Dominica|Dormant|Duck|Duckling|Duet|Durmstrang|Ecuador|English|Equinox|Euro|Evergreen|Exaltation|Eyelet|Ferrule|Filibustering|Filo|Finland|Fleet Street|Flock|Football|Fortnight|Gambia|Geologist|Gerrymander|Golden eagle|Goldfish|Golf|Gouache|Granite|Grater|Greyhound|Griswold|Grommet|Handball|Hans|Hasbro|Hindi|Homonym|Horton|Howl|Humerus|Hungary|Husk|Hygrometer|Hypotension|Ikebana|In-N-Out|Incus|Indian|Intel|Iraq|Iron|Iron Wall|Jackpot|Jamaica|John Glenn|Jolene|Jonathan|Kelvin|Krone|Krypton|Ladle|Landing|Latveria|Lead|Lebanon|Legato|Lentils|Leveret|Lien|Life|Lime|Line|Lion|Lobbying|Lobster|Lomé|London|Lungs|Lute|Lyon|MU-TH-UR|Macadamia|Maki|Mali|Mallet|Malleus|Malta|Manchester|Mandolin|Manet|Mark|Marseille|Matcha|Mattel|Membrane|Mince|Monaco|Monk's|Montenegro|Montreal|Moon|Moose|Mortar|Mr. Pipe|Muffler|Mustang|Nero|New Zealand|Niamey|Nice|Nickel|Niger|Nigeria|Nigiri|North Korea|Nosing|O positive|Oracle|Osaka|Otter|Outlet|Pages|Paprika|Paraná|Parsley|Paste|Peanut|Peas|Pequod|Percussion|Persia|Perth|Pesto|Phycology|Pied Piper|Pigeon|Pine nuts|Pinkie|Pita|Plateau|Plumb bob|Poke|Polka dot|Portugal|Premium|Promotion|Puff|Punt|Putty|Qatar|Quartz|Raccoon|Racket|Rafiki|Raisin|Raphael|Retina|Richter|Ricotta|Rider|Ringgit|Riverdale|Roblox|Romania|Rotini|Row, bike, run|Roy Lichtenstein|Ruby|Rutland|Rwanda|Saline|Salt|Samus|San Marino|Saul|Saxophone|Scar|Sega|Seitan|Seoul|Serif|Severn|Seville|Sill|Sleuth|Snickers|Sorry!|South Sudan|Spain|Spalding|Spanish|Spatula|Spiral|Springtime|Square|Staccato|Stanley|Staples|Star|Starter|Sternutation|Stile|Strait|String|Stringer|Swallow|Swim, bike, row|Swim, ski, run|Syrup|Taiwan|Tashkent|Tempeh|Terraria|Thalamus|The Doors|The Giver|The Max|The Met|The Odyssey|Thermometer|Titanium|Toledo|Tomato|Toronto|Tortilla|Toy Story 2|Train|Trombone|Tron|Troy|Uganda|Ukraine|Ulysses S. Grant|Umpire|Uranium|Uruguay|Usher|Vanilla|Velouté|Verdi|Vermont|Vitamin B12|Vodka|Voit|Wagner|Walnut|Walter|Wand|Wario|Water polo|Weasel|West Elm|Whisk|Wild|Yahoo|Yucca|Zamunda|artery|concave|contralto|convex|fission|fusion|meiosis|positron|proton|radius|sextet|ureter|À la carte`;
