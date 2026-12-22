@@ -8,10 +8,17 @@ const PICKED = {
   }
  },
  "off": [
+  "1s3vsy2",
   "1dwsf0k",
   "1lv9254",
   "1ro1ni8",
   "zv9cua",
+  "139om76",
+  "13ylqx5",
+  "h4g5v6",
+  "1azzqte",
+  "kk0mej",
+  "xcevnj",
   "cayndk"
  ],
  "days": {

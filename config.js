@@ -1,7 +1,7 @@
 // Live settings for everyone who plays.
 const CONFIG = {
   "mix": [0, 15, 40, 30, 15],
-  "order": "ramp",
+  "order": "waves",
   "seconds": 15,
   "perColor": 3,
   "lives": 3,

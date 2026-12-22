@@ -199,6 +199,9 @@ geo: `
 5|What city used to be called Constantinople?|Istanbul
 3|Which South American country is named after the equator?|Ecuador
 5|What is the smallest country on the African mainland?|(The) Gambia
+4|What is the only U.S. state you can type using one row of a keyboard?|Alaska
+5|What is the only sea in the world with no coastline?|Sargasso (Sea)
+4|What is the only country whose name starts with the letter O?|Oman
 `,
 sci: `
 1|What do you call an animal that only eats plants?|herbivore/vegetarian/vegan
@@ -359,6 +362,8 @@ sci: `
 5|What is the hardest substance in the human body?|enamel/tooth enamel
 3|Which organ can grow back after part of it is removed?|liver
 4|Which planet has a day that lasts longer than its year?|Venus
+4|What is the only letter that never appears on the periodic table?|J
+5|Which particle carries the electromagnetic force?|photon/photons
 `,
 ani: `
 1|What is a group of lions called?|Pride
@@ -502,6 +507,7 @@ ani: `
 5|What do you call a female donkey?|jenny/jennet
 5|What do you call a male bee whose job is to mate?|drone
 4|Which animal's droppings come out shaped like cubes?|wombat/wombats
+4|Besides the echidna, what is the only mammal that lays eggs?|platypus/duck-billed platypus
 `,
 his: `
 1|Who was the first president of the United States?|(George) Washington
@@ -635,6 +641,10 @@ his: `
 5|What was the last name of the last Russian royal family?|Romanov/Romanovs/Romanoff
 4|Which U.S. president was never elected president or vice president?|(Gerald) Ford
 5|Which ship picked up the Titanic's survivors?|(RMS) Carpathia
+4|Which empire did Suleiman the Magnificent rule?|Ottoman (Empire)/Turkish Empire
+4|Cleopatra lived closer to the Moon landing than to the building of what?|(Great) Pyramids/(Great) Pyramid/Pyramids of Giza/Pyramid of Giza/Great Pyramid of Giza
+5|Which African island lost a war to Britain in under an hour in 1896?|Zanzibar
+4|Which U.S. president is in the National Wrestling Hall of Fame?|(Abraham) Lincoln/Abe Lincoln
 `,
 wrd: `
 1|Finish the phrase: "The early bird catches the..."|Worm
@@ -831,6 +841,10 @@ wrd: `
 5|What do you call using the wrong similar-sounding word by mistake, like "dance the flamingo"?|malapropism
 4|Which five-letter word sounds the same if you drop its last four letters?|queue
 4|What is the only number whose letters are in alphabetical order when spelled out?|40
+4|What common English word ends in "mt"?|dreamt/undreamt/daydreamt
+4|Which German word means joy at someone else's bad luck?|schadenfreude
+4|What is the only number spelled with exactly as many letters as its value?|4
+5|"Goodbye" began as a shorter way of saying what?|God be with you/God be with ye
 `,
 fod: `
 1|What are French fries made from?|potatoes/potato
@@ -964,6 +978,10 @@ fod: `
 5|What fermented tea is fizzy and starts with K?|kombucha
 5|What chewy balls are in bubble tea?|tapioca/tapioca pearls/boba
 4|Which country was Hawaiian pizza invented in?|Canada
+4|Which cocktail mixes vodka, coffee liqueur and cream?|White Russian
+4|Which small fish is a key ingredient in Worcestershire sauce?|anchovy/anchovies
+3|Which fruit was once known as the "love apple"?|tomato/tomatoes
+4|Which root is dyed green to make most "wasabi" outside Japan?|horseradish
 `,
 scr: `
 1|What kind of fish is Nemo?|clownfish/clown fish/clown
@@ -1095,6 +1113,8 @@ scr: `
 5|What do you call winning an Emmy, Grammy, Oscar and Tony?|EGOT
 5|What is the most famous scream sound effect in movies called?|Wilhelm (scream)
 3|In The Office, what does Kevin spill all over the floor?|chili
+5|What did the crew of Jaws nickname the mechanical shark?|Bruce
+4|In Home Alone, which city does the family fly to without Kevin?|Paris
 `,
 mus: `
 1|How many strings does a standard guitar have?|6
@@ -1209,6 +1229,9 @@ mus: `
 5|What do you call the clef used for higher notes?|treble (clef)/G clef
 5|What do you call a note raised by a half step?|sharp
 4|Which rock band has a drummer with one arm?|Def Leppard
+4|Which Beatle was the youngest?|George (Harrison)
+4|Which instrument usually has 47 strings and seven pedals?|harp/concert harp/pedal harp
+4|What was the first music video ever played on MTV?|Video Killed the Radio Star
 `,
 spo: `
 1|How many points is a basketball free throw worth?|1
@@ -1348,6 +1371,8 @@ spo: `
 5|What do you call three under par on one hole?|albatross/double eagle
 5|What fencing weapon starts with E?|epee
 3|What sport has been played on the Moon?|golf
+4|Which country has played in every men's soccer World Cup?|Brazil
+4|Which country was curling invented in?|Scotland
 `,
 brd: `
 1|Which company has a logo of golden arches?|McDonald's
@@ -1476,6 +1501,9 @@ brd: `
 5|What popular 1990s web browser starts with N?|Netscape (Navigator)
 3|Which delivery company hides an arrow in its logo?|FedEx/Federal Express
 4|Which video game company started out making playing cards in 1889?|Nintendo
+4|Which soda was first sold as "Brad's Drink"?|Pepsi/Pepsi-Cola/Pepsi Cola
+4|Which car brand is named after a businessman's daughter?|Mercedes (Benz)
+5|Which electronics giant's first product was a rice cooker that didn't work?|Sony
 `,
 hom: `
 1|What do you use to boil water for tea?|kettle/tea kettle/pot/teapot/tea pot
@@ -1638,6 +1666,9 @@ hom: `
 5|What do you call a person who studies or makes maps?|cartographer
 5|What do you call a person who stuffs animals?|taxidermist
 4|What is the birthstone for July?|ruby
+5|How many minutes are in a week?|10080
+3|Which month has the shortest name?|May
+4|Which U.S. bill has Independence Hall on the back?|100/hundred/hundred dollar bill
 `,
 art: `
 1|Who wrote Romeo and Juliet?|(William) Shakespeare
@@ -1759,6 +1790,9 @@ art: `
 5|What museum in Florence holds The Birth of Venus?|Uffizi/The Uffizi/Uffizi Gallery
 4|Which Dr. Seuss book uses only 50 different words?|Green Eggs and Ham
 5|What was the painter Caravaggio's first name?|Michelangelo
+3|Which Shakespeare play says something is rotten in the state of Denmark?|Hamlet
+3|Which museum was the Mona Lisa stolen from in 1911?|(The) Louvre
+4|In the novel 1984, what is the number of the torture room?|101/Room 101
 `,
 gam: `
 1|What color is Pac-Man?|yellow
@@ -1882,6 +1916,7 @@ gam: `
 5|What was the first home video game console, released in 1972?|(Magnavox) Odyssey
 3|Which puzzle video game was invented in Moscow in the 1980s?|Tetris
 5|Which Pac-Man ghost is orange?|Clyde
+4|What kind of animal is Knuckles from the Sonic games?|echidna
 `,
 };
 // real but wrong answers that sit close to a right one, so the spelling checker never waves them through

@@ -76,7 +76,7 @@ const num = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== "" ? Ma
 function cleanConfig(c = {}) {
   const base = { mix: [15, 30, 32, 16, 7], cats: {} };
   const o = {
-    mix: base.mix.map((v, i) => num(c.mix?.[i], 0, 100, v)), order: c.order === "shuffle" ? "shuffle" : "ramp",
+    mix: base.mix.map((v, i) => num(c.mix?.[i], 0, 100, v)), order: ["shuffle", "waves"].includes(c.order) ? c.order : "ramp",
     seconds: num(c.seconds, 5, 60, 15), perColor: num(c.perColor, 1, 5, 4), lives: num(c.lives, 1, 5, 3), golden: num(c.golden, 0, 50, 12), sky: num(c.sky, 0, 6, 1),
     man: ["goya", "cigar"].includes(c.man) ? c.man : "scream",
     right: /^[a-z]+$/.test(c.right || "") ? c.right : "classic", wrong: /^[a-z]+$/.test(c.wrong || "") ? c.wrong : "classic",
@@ -119,10 +119,25 @@ function slots(mix, n = ROUND) {
   raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, n - out.reduce((a, b) => a + b, 0)).forEach(([, i]) => out[i]++);
   return out.flatMap((k, i) => Array(k).fill(i + 1));
 }
-function makeRound(cfg, r, avoid = new Set(), p = pools(cfg)) {
-  const used = new Set(avoid), count = {}, s = slots(cfg.mix);
+// puts a round in playing order. ramp: easiest to hardest. waves: three sets of 5 that each climb, and each starts a bit harder than the last
+// The week gets slightly harder: every two days one question moves up a level, and Monday starts over. It depends only on the date, so it is the same for everyone.
+const WAVES = [
+  [2, 3, 3, 3, 4, 2, 3, 3, 4, 5, 3, 4, 4, 4, 5], // Monday, Tuesday: 2 easy, 6 medium, 5 hard, 2 brutal
+  [2, 3, 3, 3, 4, 2, 3, 4, 4, 5, 3, 4, 4, 4, 5], // Wednesday, Thursday: a medium becomes hard
+  [2, 3, 3, 3, 4, 3, 3, 4, 4, 5, 3, 4, 4, 4, 5], // Friday, Saturday: an easy becomes medium
+  [2, 3, 3, 4, 4, 3, 3, 4, 4, 5, 3, 4, 4, 4, 5], // Sunday: another medium becomes hard
+];
+const stepOf = day => Math.floor((day + 2) % 7 / 2); // day 1 was a Thursday
+const harder = (s, step) => { s = [...s]; for (const d of [3, 2, 3].slice(0, step)) { const i = s.lastIndexOf(d); if (i >= 0) s[i]++; } return s; };
+function inOrder(cfg, round, step = 0) {
+  if (cfg.order === "shuffle") return round;
+  const up = [...round].sort((a, b) => a.d - b.d); if (cfg.order !== "waves" || up.length !== WAVES[step].length) return up;
+  const out = []; WAVES[step].map((d, i) => [d, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, i], k) => out[i] = up[k]); return out;
+}
+function makeRound(cfg, r, avoid = new Set(), p = pools(cfg), step = 0) {
+  const used = new Set(avoid), count = {}, s = harder(slots(cfg.mix), step);
   if (cfg.order === "shuffle") for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; }
-  const out = s.map(d => drawOne(cfg, p, d, r, used, count)); if (cfg.order === "ramp") out.sort((a, b) => a.d - b.d); return out;
+  return inOrder(cfg, s.map(d => drawOne(cfg, p, d, r, used, count)), step);
 }
 // everyone gets the same daily, and nothing repeats within two weeks. Days are drawn from the whole bank first, and only then
 // are single questions swapped (turned off, or needed for a day chosen by hand), so one change never reshuffles everything.
@@ -131,7 +146,8 @@ function dailyRounds(cfg, last, seeded, auto = 0) { // auto: a day to draw as if
   const all = pools(cfg, true), good = Object.values(pools(cfg)), drawn = [], out = [];
   const chosen = d => d !== auto && PICKS.days[d] ? PICKS.days[d].filter(id => BYID.has(id) && !PICKS.off.has(id)) : null;
   for (let d = 1; d <= last; d++) {
-    const r = seeded(d * 7919); for (let i = 0; i < 5; i++) r(); const raw = makeRound(cfg, r, new Set(drawn.slice(-GAP).flat()), all); drawn.push(raw.map(q => q.id));
+    const step = cfg.order === "waves" ? stepOf(d) : 0;
+    const r = seeded(d * 7919); for (let i = 0; i < 5; i++) r(); const raw = makeRound(cfg, r, new Set(drawn.slice(-GAP).flat()), all, step); drawn.push(raw.map(q => q.id));
     const mine = chosen(d), taken = new Set(out.slice(-GAP).flat().map(q => q.id)); for (let k = d + 1; k <= d + GAP; k++) (chosen(k) || []).forEach(id => taken.add(id));
     const used = new Set(mine || []), said = new Set((mine || []).map(id => BYID.get(id).show.toLowerCase())); // said: answers already in this round, so no two questions share one
     const fits = q => { const a = (BYID.get(q.id) || q).show.toLowerCase(); return said.has(a) ? false : !!said.add(a); };
@@ -141,15 +157,14 @@ function dailyRounds(cfg, last, seeded, auto = 0) { // auto: a day to draw as if
     };
     let round;
     if (mine) { round = mine.slice(0, ROUND).map(id => ({ ...BYID.get(id) })); for (let i = 0; round.length < ROUND; i++) { const q = spare(raw[round.length], i); used.add(q.id); fits(q); round.push(q); } }
-    else { const keep = raw.map(q => PICKS.off.has(q.id) || taken.has(q.id) || !fits(q) ? null : q); keep.forEach(q => q && used.add(q.id)); round = keep.map((q, i) => { if (q) return { ...q, d: cfg.tweaks[q.id] ?? BYID.get(q.id).d }; const x = spare(raw[i], i); used.add(x.id); fits(x); return x; }); if (cfg.order === "ramp") round.sort((a, b) => a.d - b.d); }
+    else { const keep = raw.map(q => PICKS.off.has(q.id) || taken.has(q.id) || !fits(q) ? null : q); keep.forEach(q => q && used.add(q.id)); round = keep.map((q, i) => { if (q) return { ...q, d: cfg.tweaks[q.id] ?? BYID.get(q.id).d }; const x = spare(raw[i], i); used.add(x.id); fits(x); return x; }); round = inOrder(cfg, round, step); }
     out.push(round);
   }
   return out;
 }
 const dailyRound = (cfg, day, seeded) => dailyRounds(cfg, day, seeded)[day - 1];
-// endless climbs through the same mix, from its easy end to its hard end
+// Unlimited: starts easy, rises quickly, then levels off near brutal. i: questions already asked. Every 5th question drops one level.
 function endlessLevel(cfg, i, r) {
-  const t = cfg.mix.reduce((a, b) => a + b, 0), k = Math.min(1, i / 15); let u = (cfg.order === "ramp" ? k * .6 + r() * .4 : r()) * t;
-  for (let d = 0; d < 5; d++) if ((u -= cfg.mix[d]) < 0) return d + 1;
-  return cfg.mix.findLastIndex(Boolean) + 1;
+  const d = 2 + 3 * (1 - Math.exp(-i / 20)) - (i % 5 === 4 ? 1 : 0);
+  return Math.max(2, Math.min(5, Math.floor(d + r())));
 }
