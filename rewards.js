@@ -51,13 +51,15 @@ const overallZ = (right, secs) => { const T = TYPICAL, mid = worth(T.right, T.se
 const speedZ = secs => (TYPICAL.secs - secs) / TYPICAL.secsSd;
 
 // ---- the results page
-const BANDS = ["#5b7cf0", "#35b8c8", "#5fd07a", "#ffd43c", "#ff943c", "#ff5a86"], SHARE = ["2%", "14%", "34%", "34%", "14%", "2%"]; // one color per step away from average, and how many people land there
+const BANDS = ["#5b7cf0", "#35b8c8", "#5fd07a", "#ffd43c", "#ff943c", "#ff5a86"]; // one color per step away from average
 const TIER = { m: "#7fb4ff", p: "#a8f0f0", g: "#ffd43c", s: "#c3c8d6", b: "#e08a4a" };
 // a block with its corners nipped off by one small pixel, the only pixel look the graphs keep besides fine steps
 const nip = (x, y, w, h, fill, more = "") => { const c = Math.min(2, w / 2, h / 2); return `<path d="M${x + c} ${y}H${x + w - c}V${y + c}H${x + w}V${y + h - c}H${x + w - c}V${y + h}H${x + c}V${y + h - c}H${x}V${y + c}H${x + c}Z" fill="${fill}" ${more}/>`; };
-const tag = (x, y, text) => { const w = String(text).length * 9.4 + 16, X = Math.max(w / 2 + 2, Math.min(318 - w / 2, x)); return nip(X - w / 2 - 2, y - 2, w + 4, 28, "#0b0b1c") + nip(X - w / 2, y, w, 24, "#fffdf2") + `<text x="${X}" y="${y + 18}" text-anchor="middle" class="tagt">${text}</text>`; };
-// a bell curve in six colors. ticks: labels under -2, -1, 0, +1, +2. zones: medal ranges drawn under the axis
-function bell(z, { you, ticks, low, high, zones = [] }) {
+const tag = (x, y, text) => { const w = String(text).length * 8.2 + 14, X = Math.max(w / 2 + 2, Math.min(318 - w / 2, x)); return nip(X - w / 2 - 2, y - 2, w + 4, 28, "#0b0b1c") + nip(X - w / 2, y, w, 24, "#fffdf2") + `<text x="${X}" y="${y + 18}" text-anchor="middle" class="tagt">${text}</text>`; };
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+// a bell curve in six colors with one small tag: the percentile. zones: medal ranges drawn under the axis
+function bell(z, zones = []) {
+  const you = `${nth(pct(z))} percentile`;
   const w = 2, base = 158, tall = 116, X = v => (v + 3.2) / 6.4 * 320, at = Math.max(-3.05, Math.min(3.05, z)), x = Math.round(X(at)), H = px => Math.max(2, Math.round(Math.exp(-(((px / 320 * 6.4 - 3.2)) ** 2) / 2) * tall)); let s = "", edge = "";
   for (let i = 0; i < 6; i++) { // each color is one piece, bright up to where you are and dim after it
     const a = i ? Math.round(X(i - 3) / w) * w : 0, b = i === 5 ? 320 : Math.round(X(i - 2) / w) * w;
@@ -65,13 +67,10 @@ function bell(z, { you, ticks, low, high, zones = [] }) {
   }
   for (let k = 0; k < 320; k += w) { const h = H(k + w / 2), n = Math.min(h, H(k - w / 2)), m = Math.min(n, H(k + 1.5 * w)); edge += `M${k} ${base - h}h${w}v${h - m + 3}h-${w}z`; }
   s += `<path d="${edge}" fill="#fffdf2"/>`;
-  SHARE.forEach((t, i) => { const v = [-2.5, -1.4, -.5, .5, 1.4, 2.5][i], tail = i === 0 || i === 5; if (Math.abs(X(v) - x) > 22) s += `<text x="${X(v)}" y="${tail ? base - 18 : base - 10}" text-anchor="middle" class="${!tail && v <= at ? "in" : "num"}">${t}</text>`; });
   s += `<rect x="0" y="${base}" width="320" height="3" fill="#fffdf2"/>`;
-  [-2, -1, 0, 1, 2].forEach((v, i) => { s += `<rect x="${X(v) - 1}" y="${base}" width="2" height="8" fill="#fffdf2"/><text x="${X(v)}" y="${base + 24}" text-anchor="middle" class="num">${ticks[i]}</text>`; });
-  s += `<text x="0" y="${base + 43}">${low}</text><text x="160" y="${base + 43}" text-anchor="middle">Average</text><text x="320" y="${base + 43}" text-anchor="end">${high}</text>`;
-  zones.forEach(([a, b, m, t]) => { const p = Math.round(X(Math.max(-3.2, a))), q = Math.round(X(Math.min(3.2, b))); s += nip(p, base + 52, q - p - 2, 24, TIER[m]) + `<text x="${(p + q) / 2 - 1}" y="${base + 69}" text-anchor="middle" class="in tiny">${t}</text>`; });
-  s += `<rect x="${x - 3}" y="28" width="6" height="${base - 28}" fill="#0b0b1c"/><rect x="${x - 1}" y="28" width="2" height="${base - 28}" fill="#fffdf2"/>` + tag(x, 4, `You ${you}`);
-  return `<svg class="bell" viewBox="0 0 320 ${zones.length ? 238 : 208}" aria-hidden="true" shape-rendering="crispEdges">${s}</svg>`;
+  zones.forEach(([a, b, m, t]) => { const p = Math.round(X(Math.max(-3.2, a))), q = Math.round(X(Math.min(3.2, b))); s += nip(p, base + 12, q - p - 2, 24, TIER[m]) + `<text x="${(p + q) / 2 - 1}" y="${base + 29}" text-anchor="middle" class="in tiny">${t}</text>`; });
+  s += `<rect x="${x - 3}" y="28" width="6" height="${base - 28}" fill="#0b0b1c"/><rect x="${x - 1}" y="28" width="2" height="${base - 28}" fill="#fffdf2"/>` + tag(x, 4, you);
+  return `<svg class="bell" viewBox="0 0 320 ${base + (zones.length ? 40 : 6)}" role="img" aria-label="${you}" shape-rendering="crispEdges">${s}</svg>`;
 }
 // how often a typical player gets each score from 0 to 15, with yours lit up and the crowns underneath
 function tenLine(right) {
@@ -91,17 +90,15 @@ function eachQ(times) {
   return `<svg class="bell" viewBox="0 0 320 ${ROUND * ROW}" aria-hidden="true" shape-rendering="crispEdges">${s}</svg>`;
 }
 const facts = list => `<div class="facts">${list.map(([a, b]) => `<div><b>${a}</b><small>${b}</small></div>`).join("")}</div>`;
-const steps = z => Math.abs(z) < .15 ? "Right at average" : `${Math.abs(z).toFixed(1)} steps ${z > 0 ? "above" : "below"}`;
 function dayCard({ correct, times = [], streak }) {
-  const secs = avg(times), r = crownFor(correct), b = boltFor(correct >= SPEED_MIN ? secs : null), zAll = overallZ(correct, secs), all = pct(zAll), zs = secs == null ? 0 : speedZ(secs), fast = secs == null ? null : pct(zs), sec = secs == null ? "" : secs.toFixed(1), T = TYPICAL;
-  const hits = times.filter(t => t != null), PT = 50 / ROUND, ptsRight = Math.round(correct * PT), ptsFast = Math.round(worth(correct, secs) * PT) - ptsRight, mid = worth(T.right, T.secs) * PT, sd = Math.hypot(T.rightSd * (2 - T.secs / LIVE.seconds), T.right * T.secsSd / LIVE.seconds) * PT, SZ = v => (T.secs - v) / T.secsSd;
+  const secs = avg(times), r = crownFor(correct), b = boltFor(correct >= SPEED_MIN ? secs : null), sec = secs == null ? "" : secs.toFixed(1), hits = times.filter(t => t != null);
   const won = [["crown", r, r === "m" ? "Masterpiece" : r ? `${METAL[r][0]} crown` : "No crown yet", `${correct} of ${ROUND} right`], ["bolt", b, b ? `${METAL[b][0]} speed` : "No speed yet", secs == null ? "Right answers only" : correct < SPEED_MIN ? `Needs ${SPEED_MIN} right` : `${sec} sec average`], ["fire", streak ? "g" : "", `${streak} day streak`, streak ? "Come back tomorrow" : "Starts today"]];
   return `<div class="won">${won.map(([k, m, t, s]) => `<div class="c-${k}">${icon(k, m, 62)}<b>${t}</b><small>${s}</small></div>`).join("")}</div>
-    <section class="graph g-all"><h3><span>Overall</span><b>${all}%</b></h3><p>Right and fast together. You beat about ${all} in 100 typical players.</p>${bell(zAll, { you: ptsRight + ptsFast, ticks: [-2, -1, 0, 1, 2].map(v => Math.max(0, Math.round(mid + v * sd))), low: "Lower score", high: "Higher score" })}${facts([[ptsRight + ptsFast, "score out of 100"], [ptsRight, "from right answers"], [ptsFast, "from speed"]])}<p class="key">${steps(zAll)}. Each color is one step from average, with how many people land there.</p></section>
-    <section class="graph g-fast"><h3><span>Speed</span><b>${fast == null ? "None" : fast + "%"}</b></h3>${fast == null ? `<p>Get one right to see your speed.</p>` : `<p>Right answers only. You were faster than about ${fast} in 100 typical players.</p>${bell(zs, { you: sec + "s", ticks: [-2, -1, 0, 1, 2].map(v => (T.secs - v * T.secsSd).toFixed(1)), low: "Slower", high: "Faster", zones: BOLT_RULES.map(([m, v], i) => [SZ(v), i ? SZ(BOLT_RULES[i - 1][1]) : 3.2, m, i ? v + "s" : `Under ${v}s`]).reverse() })}${facts([[sec + "s", "your average"], [Math.min(...hits).toFixed(1) + "s", "fastest"], [Math.max(...hits).toFixed(1) + "s", "slowest"]])}`}</section>
+    <section class="graph g-all"><h3><span>Overall</span></h3>${bell(overallZ(correct, secs))}</section>
+    <section class="graph g-fast"><h3><span>Average speed</span></h3>${secs == null ? `<p>Get one right to see your speed.</p>` : `<div class="pace"><b>${sec}s</b><span>Fastest ${Math.min(...hits).toFixed(1)}s<br>Slowest ${Math.max(...hits).toFixed(1)}s</span></div>${bell(speedZ(secs), BOLT_RULES.map(([m, v], i) => [speedZ(v), i ? speedZ(BOLT_RULES[i - 1][1]) : 3.2, m, i ? v + "s" : `Under ${v}s`]).reverse())}`}</section>
     <section class="graph g-each"><h3><span>Question by question</span></h3><p>Seconds for each right answer. Shorter is faster. Pink is 8 seconds or more.</p>${eachQ(times)}${facts(BOLT_RULES.map(([m, , how]) => [`${icon("bolt", m, 22)} ${hits.filter(t => boltFor(t) === m).length}`, { g: "under 5 sec", s: "5 to 6.5 sec", b: "6.5 to 8 sec" }[m]]))}</section>
     <section class="graph g-right"><h3><span>Right answers</span><b>${correct} of ${ROUND}</b></h3><p>${r === "m" ? "Every single one. A masterpiece." : (([m, n]) => `${n - correct} more for ${m === "m" ? "a Masterpiece" : `the ${METAL[m][0].toLowerCase()} crown`}.`)([...CROWN_RULES].reverse().find(x => x[1] > correct))} Bars show how often a typical player gets each score.</p>${tenLine(correct)}</section>
-    <p class="fine">Percentages are estimates against a typical player, not live scores from other people.</p>`;
+    <p class="fine">Percentiles are estimates against a typical player, not live scores.</p>`;
 }
 
 // ---- the man on the big button
