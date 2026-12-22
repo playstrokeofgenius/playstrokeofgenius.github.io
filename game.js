@@ -17,7 +17,7 @@ function pix(e) {
 const BADGES = [
   ["first", "🎯", "First canvas"], ["perfect", "💎", "Perfect day"], ["combo5", "🔥", "5 in a row"], ["combo10", "🌠", "10 in a row"],
   ["speed", "⚡", "Right in under 4 seconds"], ["streak3", "📅", "3-day streak"], ["streak7", "🏆", "7-day streak"], ["golden", "🌟", "Struck gold"],
-  ["endless15", "🌀", "15 right in Unlimited"], ["lvl5", "🧠", "Reach rank 5"], ["lvl10", "👑", "Reach rank 10"], ["k1", "💯", "All 20 right, all fast"],
+  ["endless15", "🌀", "15 right in Unlimited"], ["lvl5", "🧠", "Reach rank 5"], ["lvl10", "👑", "Reach rank 10"], ["k1", "💯", "All 15 right, all fast"],
   ["top", "🌈", "Rainbow sky"], ["bottom", "😱", "Miss 3 in a row"], ["comeback", "🚀", "4 right after a miss"], ["tourist", "🔮", "Purple sky"],
 ];
 
@@ -34,7 +34,7 @@ const SHOWS = { right: ["lilies", "frog"], fast: ["wreck", "storm"], wrong: ["sc
 let bannerOff;
 function setBanner(text, kind, life = 2.4) { const [art, act] = SHOWS[kind], b = $("banner"); b.innerHTML = `<div class="art" data-label="off" data-art="${art}" data-act="${act}"></div><b>${text}</b>`; b.classList.remove("hidden"); hang(b); perform(V.t, false); clearTimeout(bannerOff); bannerOff = setTimeout(hideBanner, life * 1000); }
 function hideBanner() { clearTimeout(bannerOff); $("banner").classList.add("hidden"); }
-// each color comes one right answer early, so 19 of 20 already reaches the rainbow: 3, 7, 11, 15, 19
+// each color comes one right answer early, so 14 of 15 already reaches the rainbow: 2, 5, 8, 11, 14
 const EARLY = 1, skyFor = correct => correct ? Math.min(LEVELS.length - 1, Math.floor((correct + EARLY) / C.perColor)) : 0;
 const MATS = ["#12275a", "#5a3d08", "#0e4229", "#5c1218", "#371a66", "#2d1440"], KEYS = ["#2f55b5", "#b07a10", "#2b8446", "#c0332b", "#7c3bc0", "#a8327c"];
 function setPaint() { const s = document.documentElement.style, l = V.level; s.setProperty("--mat", l === "grey" ? "#2a2a33" : MATS[l]); s.setProperty("--key", l === "grey" ? "#555a70" : KEYS[l]); }
@@ -190,7 +190,7 @@ function renderHome() {
   scrollTo(0, 0);
   if (G) { G.over = true; cancelAnimationFrame(G.raf); }
   const d = today(), played = P.daily && P.daily.day === d, half = halfway();
-  $("oneline").innerHTML = `<i>${ROUND}</i> questions. <i>${LIVE.seconds}</i> seconds each. ${CROWN_RULES[0][1]} right is a <i>masterpiece.</i>`;
+  $("oneline").innerHTML = `<i>${ROUND}</i> questions. <i>${LIVE.seconds}</i> seconds each. ${CROWN_RULES[0][1] === ROUND ? `All ${ROUND}` : `${CROWN_RULES[0][1]} right`} is a <i>masterpiece.</i>`;
   $("go").textContent = played ? "See results" : "Paint the way"; $("dailyText").innerHTML = played ? `Next one in <span class="cd"></span>` : half ? `${half.i} of ${ROUND} done, keep going` : "Today's challenge"; setMan(manNow);
   $("rFire").innerHTML = `<span class="${P.streak ? "" : "none"}">${icon("fire", P.streak ? "g" : "", 24)}<b>${P.streak}</b></span>`; $("rCrown").innerHTML = tally(WON.crowns); const pace = paceNow(), pm = boltFor(pace); $("rBolt").innerHTML = `<span class="${pace == null ? "none" : ""}">${icon("bolt", pm, 24, pm ? METAL[pm][0] : "")}<b>${pace == null ? "--" : pace.toFixed(1) + "s"}</b></span>`;
   $("caseIcon").innerHTML = icon("crown", "g", 28); $("caseCount").textContent = `${BADGES.filter(b => P.badges[b[0]]).length}/${BADGES.length}`;
@@ -332,7 +332,7 @@ function endButtons(mode, r) {
   if (!daily) $("eEndless").onclick = () => slide(() => start("endless")); $("eHome").onclick = renderHome;
   $("eShare").onclick = async () => {
     const url = location.href.split("#")[0], secs = daily && avg(r.times || []), crown = daily && crownFor(r.correct);
-    const text = daily ? `Stroke of Genius #${d}\n${[...(Array.isArray(r.grid) ? r.grid.join("") : r.grid)].map((c, i) => c + (i % 10 === 9 && i < ROUND - 1 ? "\n" : "")).join("")}\n${r.correct}/${ROUND}${secs ? `, ${secs.toFixed(1)}s a question` : ""}${crown ? `\n👑 ${METAL[crown][0]}${crown === "m" ? "" : " crown"}` : ""}${P.streak ? `${crown ? ", " : "\n"}🔥 ${P.streak} day streak` : ""}\n${url}` : `Stroke of Genius, unlimited: ${r.correct} right, ${r.score} points. Beat that.\n${url}`;
+    const text = daily ? `Stroke of Genius #${d}\n${[...(Array.isArray(r.grid) ? r.grid.join("") : r.grid)].map((c, i) => c + (i % 5 === 4 && i < ROUND - 1 ? "\n" : "")).join("")}\n${r.correct}/${ROUND}${secs ? `, ${secs.toFixed(1)}s a question` : ""}${crown ? `\n👑 ${METAL[crown][0]}${crown === "m" ? "" : " crown"}` : ""}${P.streak ? `${crown ? ", " : "\n"}🔥 ${P.streak} day streak` : ""}\n${url}` : `Stroke of Genius, unlimited: ${r.correct} right, ${r.score} points. Beat that.\n${url}`;
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); $("eShare").textContent = "Copied! Go brag."; } } catch {}
   };
 }

@@ -3,7 +3,7 @@ const CONFIG = {
   "mix": [0, 15, 40, 30, 15],
   "order": "ramp",
   "seconds": 15,
-  "perColor": 4,
+  "perColor": 3,
   "lives": 3,
   "golden": 12,
   "font": "vt323",

@@ -1,9 +1,9 @@
 // Everything the host says. He is the man from The Scream, he has opinions, and he fits about 70 letters in his box.
 const VOICE = {
   welcome: ["Oh good, a visitor. I have been screaming since 1893.", "Welcome to my sky. Wipe your feet. The paint is wet.", "You came back! I nearly smiled. Nearly.", "Step up to the canvas. I will hold my face."],
-  played: ["Today's canvas is dry. Come scream in Unlimited.", "You did your twenty. I am still recovering.", "New canvas at midnight. I will wait here. Screaming."],
+  played: ["Today's canvas is dry. Come scream in Unlimited.", "You did your fifteen. I am still recovering.", "New canvas at midnight. I will wait here. Screaming."],
   resume: ["You left your canvas half done! Finish it."],
-  dailyStart: ["Twenty questions. One canvas. Deep breath.", "Today's canvas. Everyone gets the same one."],
+  dailyStart: ["Fifteen questions. One canvas. Deep breath.", "Today's canvas. Everyone gets the same one."],
   endlessStart: ["Three lives. No end. I know the feeling.", "Unlimited! Like my scream. Off we go."],
   ask: ["Scream it out!", "The clock is wet paint. Move!", "Anything? Anything at all?", "I know this one. I cannot say it.", "Type fast. I am holding my face.", "Go on. Impress a painting."],
   hurry: ["Five seconds! AAAAAH!", "Hurry! The paint is running!", "Tick tock! My face hurts!", "Say something! ANYTHING!"],

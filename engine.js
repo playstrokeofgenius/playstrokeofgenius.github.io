@@ -1,5 +1,5 @@
 // Picks questions from the bank using the settings in config.js.
-const LEVEL_NAMES = ["", "Warm-up", "Easy", "Medium", "Hard", "Brutal"], ROUND = 20;
+const LEVEL_NAMES = ["", "Warm-up", "Easy", "Medium", "Hard", "Brutal"], ROUND = 15;
 const qid = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 const NUMW = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
 const TENS = { thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
@@ -133,14 +133,15 @@ function dailyRounds(cfg, last, seeded, auto = 0) { // auto: a day to draw as if
   for (let d = 1; d <= last; d++) {
     const r = seeded(d * 7919); for (let i = 0; i < 5; i++) r(); const raw = makeRound(cfg, r, new Set(drawn.slice(-GAP).flat()), all); drawn.push(raw.map(q => q.id));
     const mine = chosen(d), taken = new Set(out.slice(-GAP).flat().map(q => q.id)); for (let k = d + 1; k <= d + GAP; k++) (chosen(k) || []).forEach(id => taken.add(id));
-    const used = new Set(mine || []);
+    const used = new Set(mine || []), said = new Set((mine || []).map(id => BYID.get(id).show.toLowerCase())); // said: answers already in this round, so no two questions share one
+    const fits = q => { const a = (BYID.get(q.id) || q).show.toLowerCase(); return said.has(a) ? false : !!said.add(a); };
     const spare = (q, slot) => { // the same stand-in every time, from the same category and difficulty when there is one
-      const list = good.flatMap(p => p.flat()).filter(x => !taken.has(x.id) && !used.has(x.id)), score = x => Math.abs(x.d - q.d) * 10 + (x.cat === q.cat ? 0 : 1) - (x.fresh ? 2 : 0); let best, bs;
+      const list = good.flatMap(p => p.flat()).filter(x => !taken.has(x.id) && !used.has(x.id) && !said.has(x.show.toLowerCase())), score = x => Math.abs(x.d - q.d) * 10 + (x.cat === q.cat ? 0 : 1) - (x.fresh ? 2 : 0); let best, bs;
       for (const x of list) { const s = [score(x), qid(x.id + ":" + d + ":" + slot)]; if (!best || s[0] < bs[0] || s[0] === bs[0] && s[1] < bs[1]) { best = x; bs = s; } } return best || q;
     };
     let round;
-    if (mine) { round = mine.slice(0, ROUND).map(id => ({ ...BYID.get(id) })); for (let i = 0; round.length < ROUND; i++) { const q = spare(raw[round.length], i); used.add(q.id); round.push(q); } }
-    else { const keep = raw.map(q => PICKS.off.has(q.id) || taken.has(q.id) ? null : q); keep.forEach(q => q && used.add(q.id)); round = keep.map((q, i) => { if (q) return { ...q, d: cfg.tweaks[q.id] ?? BYID.get(q.id).d }; const x = spare(raw[i], i); used.add(x.id); return x; }); if (cfg.order === "ramp") round.sort((a, b) => a.d - b.d); }
+    if (mine) { round = mine.slice(0, ROUND).map(id => ({ ...BYID.get(id) })); for (let i = 0; round.length < ROUND; i++) { const q = spare(raw[round.length], i); used.add(q.id); fits(q); round.push(q); } }
+    else { const keep = raw.map(q => PICKS.off.has(q.id) || taken.has(q.id) || !fits(q) ? null : q); keep.forEach(q => q && used.add(q.id)); round = keep.map((q, i) => { if (q) return { ...q, d: cfg.tweaks[q.id] ?? BYID.get(q.id).d }; const x = spare(raw[i], i); used.add(x.id); fits(x); return x; }); if (cfg.order === "ramp") round.sort((a, b) => a.d - b.d); }
     out.push(round);
   }
   return out;
