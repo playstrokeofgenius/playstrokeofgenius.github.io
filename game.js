@@ -267,7 +267,7 @@ $("ask").onsubmit = e => {
   $("hint").textContent = "Not it. Try again!"; $("guess").focus({ preventScroll: true }); $("guess").select(); sfx.wrong(); shake();
 };
 $("guess").addEventListener("input", () => { $("hint").textContent = ""; });
-$("shout").style.setProperty("--night", `url(${STRIPS.starry})`); // a faint Starry Night behind Submit
+document.documentElement.style.setProperty("--night", `url(${STRIPS.starry})`); // a faint Starry Night behind Submit and Next question
 $("giveUp").onclick = () => { if (G && !G.locked && !G.over) result(false, 0, true); };
 
 function gain(q, secs) {

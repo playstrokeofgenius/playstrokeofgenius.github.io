@@ -93,8 +93,8 @@
   .askline { display: grid; grid-template: "guess guess clock" auto "quit send ." auto / minmax(0, 1fr) minmax(0, 3fr) clamp(52px, 14vw, 64px); gap: 12px 10px; align-items: center; } #guess { grid-area: guess; } #clock { grid-area: clock; } #shout { grid-area: send; } #giveUp { grid-area: quit; align-self: stretch; }
   #game #shout, #game #giveUp { min-height: 46px; padding: 3px 6px 5px; font-size: 19px; line-height: 1; } #game #giveUp { font-size: 17px; }
   #game #giveUp { background: #96202c; outline-color: #ff8f86; } /* the red of the speed box on the results page */
-  #game #shout { background: linear-gradient(#2f55b59e, #2f55b59e), var(--night, none) 60% 45% / cover var(--key); image-rendering: pixelated; }
-  @media (max-width: 600px) { .askline { column-gap: 8px; } #game #giveUp { font-size: 15px; padding: 2px 0 4px; } }
+  #game #shout, #game #nextBtn { background: linear-gradient(#2f55b59e, #2f55b59e), var(--night, none) 60% 45% / cover var(--key); image-rendering: pixelated; }
+  @media (max-width: 600px) { .askline { grid-template: "clock clock" auto "guess guess" auto "quit send" auto / minmax(0, 1fr) minmax(0, 3fr); gap: 10px 8px; } #clock { width: 54px; justify-self: center; } #game #giveUp { font-size: 15px; padding: 2px 0 4px; } }
   .clock { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .clock svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); } .clock circle { fill: none; stroke: #0b0b1c99; stroke-width: 6; } #timerBar { stroke: var(--cream); stroke-dasharray: 1; }
   .clock.late { color: #ff5a5a; animation: alarm 1s steps(1) infinite; } .clock.late #timerBar { stroke: #ff3b3b; } @keyframes alarm { 50% { opacity: .35; } }
   .tag { font-size: 16px; color: var(--muted); margin: 0 0 4px !important; } .tag b { color: var(--gold); }
@@ -175,7 +175,7 @@
 <script src="sprites.js?v=86351287"></script>
 <script src="rewards.js?v=aa367f22"></script>
 <script src="sounds.js?v=57fe201e"></script>
-<script src="game.js?v=320ff359"></script>
+<script src="game.js?v=e9ba0628"></script>
 <script src="gallery.js?v=811f9a83"></script>
 <script>hang(); Promise.all([loadArt(), loadStrips()]).then(() => { requestAnimationFrame(drawStage); });</script>
 </body>
