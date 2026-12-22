@@ -11,8 +11,8 @@
 <meta property="og:url" content="https://playstrokeofgenius.github.io/">
 <meta property="og:image" content="https://playstrokeofgenius.github.io/share.png?v=2">
 <meta name="twitter:card" content="summary_large_image">
-<meta property="og:description" content="15 questions. 15 seconds each. Get all 15 and it's a masterpiece.">
-<meta name="description" content="A daily trivia game inside The Starry Night, hosted by The Scream. 15 questions, 15 seconds each.">
+<meta property="og:description" content="15 questions. 20 seconds each. Get all 15 and it's a masterpiece.">
+<meta name="description" content="A daily trivia game inside The Starry Night, hosted by The Scream. 15 questions, 20 seconds each.">
 <style>
   :root { --ink: #0b0b1c; --cream: #fbf4dc; --text: #fbf4dc; --muted: #c8cfe6; --gold: #ffd43c; --gilt: #c9962e; --gilt2: #7a5414; --good: #55e0a0; --bad: #ff7d7d; --line: #ffffff2e; --mat: #12275a; --key: #2f55b5; }
   * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
@@ -85,7 +85,7 @@
   #game { background: color-mix(in srgb, var(--mat) 94%, transparent); border: 5px solid var(--gilt); box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 3px var(--gilt2), 0 10px 18px 3px #00000080; margin: 3px 3px 18px; } #game > .in { padding: 18px 16px; }
   #game .btn { border: 3px solid var(--ink); outline: 3px solid var(--cream); box-shadow: inset 0 4px 0 #ffffff40, inset 0 -5px 0 #00000045; margin: 3px; width: calc(100% - 6px); } #game .btn.quiet { outline-color: #a9b0cc; } #game .btn:focus-visible { outline: 3px solid var(--gold) !important; outline-offset: 0 !important; }
   #game #guess { border: 3px solid var(--ink); outline: 3px solid var(--cream) !important; margin: 3px; width: calc(100% - 6px); } #game #guess:focus { outline-color: var(--gold) !important; }
-  #game .hud, #game .clock, #qText, #mean h3, #game .verdict, #game .tag, #game .hint { text-shadow: 2px 2px var(--ink); }
+  #game .hud, #game .clock, #qText, #game .verdict, #game .tag, #game .hint { text-shadow: 2px 2px var(--ink); }
   #game #shout { justify-self: end; width: auto; min-height: 36px; padding: 3px 12px 5px; font-size: 17px; } #shout .spr { display: none; }
   .hud { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 17px; }
   .dots { display: flex; gap: 5px; align-items: center; } .dots i { width: 12px; height: 12px; background: #0b0b1c99; } .dots i.ok { background: var(--good); } .dots i.no { background: var(--bad); } .dots i.now { background: var(--cream); }
@@ -96,9 +96,9 @@
   .playing .app { max-width: 660px; } #qText { font-size: clamp(30px, 8.8vw, 46px); line-height: 1.1; min-height: 2.2em; margin: 4px 0 18px; text-wrap: pretty; } #qText.mid { font-size: clamp(28px, 8.2vw, 42px); } #qText.long { font-size: clamp(26px, 7.4vw, 38px); } #qText i { font-style: normal; display: inline-block; }
   .melt #qText i { animation: sag 2.4s ease-in-out both; animation-delay: var(--w); } @keyframes sag { 60%, 75% { transform: translateY(var(--d)) rotate(var(--r)) scaleY(1.7); opacity: .35; } to { transform: none; opacity: 1; } }
   #guess { width: 100%; font: 700 clamp(25px, 7.4vw, 36px)/1.1 Shot, ui-monospace, monospace; color: var(--ink); background: var(--cream); border: 0; outline: 0; min-height: 62px; padding: 8px 14px; border-radius: 0; } #guess::placeholder { color: #6c6a78; font-weight: 400; font-size: min(16px, 4.1vw); position: relative; top: calc((16px - clamp(25px, 7.4vw, 36px)) * .3 - 2.5px); }
-  .answer { display: grid; gap: 12px; } .two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; } .yesno { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .yesno .btn { font-size: 28px; min-height: 64px; }
+  .answer { display: grid; gap: 12px; } .two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
   .progress { margin-top: 26px; } .progress .hud { flex-wrap: wrap; margin-bottom: 0; } .dots.round { order: 3; flex: 1 0 100%; gap: 3px; } .dots.round i { flex: 1; width: auto; height: 12px; }
-  .hint { min-height: 1.4em; color: var(--gold); font-weight: 700; margin: 8px 0 0 !important; } #mean h3 { font-size: 22px; margin-bottom: 16px; } #mean h3 b { display: block; font-size: clamp(32px, 9vw, 46px); line-height: 1; margin-top: 4px; color: var(--gold); overflow-wrap: anywhere; }
+  .hint { min-height: 1.4em; color: var(--gold); font-weight: 700; margin: 8px 0 0 !important; }
   .verdict { margin: 0 0 18px; } .verdict b { color: var(--good); } .verdict.no b { color: var(--bad); } .verdict b { display: block; font-size: clamp(32px, 9vw, 46px); line-height: 1; margin: 4px 0 6px; overflow-wrap: anywhere; } .verdict small { font-size: 20px; display: block; }
   .toast { position: fixed; left: 50%; bottom: 18px; z-index: 34; width: max-content; max-width: calc(100vw - 40px); transform: translateX(-50%); background: #7a5414; padding: 8px 14px; font-weight: 700; }
   /* end */
@@ -139,7 +139,6 @@
     <p class="tag" id="tag"></p><h2 id="qText"></h2>
     <form class="answer" id="ask" autocomplete="off"><div class="askline"><input id="guess" type="text" placeholder="Type and press Enter" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" maxlength="70"><div class="clock" id="clock"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle id="timerBar" cx="32" cy="32" r="28" pathLength="1"/></svg><span id="secs"></span></div></div>
       <button class="btn" id="shout"><canvas class="spr" data-act="mouth"></canvas>Shout it!</button></form>
-    <div id="mean" class="hidden" role="group" aria-labelledby="meanTitle"><h3 id="meanTitle">Did you mean<b id="meanWord"></b></h3><div class="yesno"><button class="btn" id="meanYes">Yes</button><button class="btn quiet" id="meanNo">No</button></div></div>
     <p class="hint" id="hint" aria-live="assertive"></p>
     <div id="after" class="hidden"><div class="verdict" id="verdict" aria-live="polite"></div><div class="stack"><button class="btn" id="nextBtn"><canvas class="spr" data-act="arrow"></canvas><span id="nextText">Next question</span></button></div></div>
     <div class="progress"><div class="hud"><div class="dots" id="dots"></div><b id="combo"></b><b id="liveScore">0</b></div></div>
@@ -154,18 +153,19 @@
 </div>
 <dialog id="popup" aria-label="Painting"><canvas id="popArt" role="img"></canvas><p id="popHint"></p><div id="popText"></div><button class="btn" id="popSwap"></button><button class="btn quiet" id="popClose">Close</button></dialog>
 <script src="base.js?v=67861eaa"></script>
-<script src="config.js?v=67aabb9f"></script>
+<script src="config.js?v=0be280d9"></script>
 <script src="questions.js?v=7a956be1"></script>
 <script src="picks.js?v=3a09be06"></script>
-<script src="engine.js?v=9810cb50"></script>
+<script src="engine.js?v=11d7376d"></script>
+<script src="spell.js?v=a9e767c0"></script>
 <script src="fonts.js?v=a80aaeee"></script>
-<script src="voice.js?v=a86b8af7"></script>
+<script src="voice.js?v=a64a3df2"></script>
 <script src="art.js?v=dbf862cc"></script>
 <script src="paint.js?v=909e35e9"></script>
 <script src="sprites.js?v=86351287"></script>
-<script src="rewards.js?v=51a7a114"></script>
+<script src="rewards.js?v=939b2a0e"></script>
 <script src="sounds.js?v=c2420676"></script>
-<script src="game.js?v=fee26a22"></script>
+<script src="game.js?v=993377f7"></script>
 <script src="gallery.js?v=811f9a83"></script>
 <script>hang(); Promise.all([loadArt(), loadStrips()]).then(() => { requestAnimationFrame(drawStage); });</script>
 </body>

@@ -24,11 +24,6 @@ const BANK = Object.entries(BANK_TEXT).flatMap(([cat, t]) => t.trim().split("\n"
 if (typeof NEW_ONES !== "undefined") for (const q of BANK) if (NEW_ONES.has(q.q)) q.fresh = true; // still waiting for a yes in the preview
 const BYID = new Map(BANK.map(q => [q.id, q]));
 const KNOWN = new Set([...BANK.flatMap(q => q.ok.map(tight)), ...DECOYS.split("|").map(x => tight(norm(x)))]);
-function editDistance(a, b) {
-  let p = Array.from({ length: b.length + 1 }, (_, i) => i), pp;
-  for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) { n[j] = Math.min(p[j] + 1, n[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) n[j] = Math.min(n[j], pp[j - 2] + 1); } pp = p; p = n; }
-  return p[b.length];
-}
 // does this guess count as is? (plurals, "the", number words and extra words are fine, misspellings are not)
 function exact(q, guess) {
   const g = norm(guess), gt = tight(g); if (!gt) return false; const gw = g.split(" ");
@@ -46,20 +41,6 @@ const VOCAB = (() => {
   for (const q of BANK) learn(q.a, q.cat, q.id);
   for (const w of DECOYS.split("|")) add(w, "", ""); return out;
 })();
-// up to three known answers this could be a misspelling of, closest first. They come from the whole game, so a suggestion is not a hint.
-function suggest(q, guess) {
-  const g = norm(guess), gt = tight(g), n = gt.length; if (n < 3 || /\d/.test(gt) || KNOWN.has(gt) || KNOWN.has(single(gt))) return [];
-  const found = [];
-  for (const v of VOCAB) {
-    const L = v.t.length, room = L < 4 ? 0 : L < 5 ? 1 : L < 8 ? 2 : L < 13 ? 3 : 4; let far = 99;
-    if (Math.abs(L - n) <= room) { const d = editDistance(gt, v.t); if (d <= room && d / Math.max(L, n) <= .42) far = d; }
-    if (far === 99 && v.words.length > 1 && n > 3) { if (v.words.includes(g) && v.cat === q.cat) far = 2.5; else if (n > 4 && v.cat === q.cat && v.words.some(w => w.length > 4 && editDistance(gt, w) <= 1)) far = 3; }
-    if (far < 99) found.push({ v, far: far + (v.t[0] === gt[0] ? 0 : .6) + (v.cat === q.cat ? 0 : .5) });
-  }
-  found.sort((a, b) => a.far - b.far); const ids = new Set(), out = [], best = found.length ? found[0].far : 0;
-  for (const { v, far } of found) { if (out.length === 3 || far > best + 1.6) break; const k = v.id || v.t; if (ids.has(k)) continue; ids.add(k); out.push(v.text); }
-  return out;
-}
 // ---- choices made by hand (picks.js)
 const PICKS = { off: new Set(), days: {} };
 const lineOf = (q, a, d) => { const show = a.split("/")[0].replace(/[()]/g, "").trim(); return { q, a, d, show: show[0].toUpperCase() + show.slice(1), ok: accepted(a) }; };
@@ -77,7 +58,7 @@ function cleanConfig(c = {}) {
   const base = { mix: [15, 30, 32, 16, 7], cats: {} };
   const o = {
     mix: base.mix.map((v, i) => num(c.mix?.[i], 0, 100, v)), order: ["shuffle", "waves"].includes(c.order) ? c.order : "ramp",
-    seconds: num(c.seconds, 5, 60, 15), perColor: num(c.perColor, 1, 5, 4), lives: num(c.lives, 1, 5, 3), golden: num(c.golden, 0, 50, 12), sky: num(c.sky, 0, 6, 1),
+    seconds: num(c.seconds, 5, 60, 20), perColor: num(c.perColor, 1, 5, 4), lives: num(c.lives, 1, 5, 3), golden: num(c.golden, 0, 50, 12), sky: num(c.sky, 0, 6, 1),
     man: ["goya", "cigar"].includes(c.man) ? c.man : "scream",
     right: /^[a-z]+$/.test(c.right || "") ? c.right : "classic", wrong: /^[a-z]+$/.test(c.wrong || "") ? c.wrong : "classic",
     logo: /^[a-zA-Z]+$/.test(c.logo || "") ? c.logo : "sixF",

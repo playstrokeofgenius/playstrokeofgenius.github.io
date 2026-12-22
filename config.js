@@ -2,7 +2,7 @@
 const CONFIG = {
   "mix": [0, 15, 40, 30, 15],
   "order": "waves",
-  "seconds": 15,
+  "seconds": 20,
   "perColor": 3,
   "lives": 3,
   "golden": 12,

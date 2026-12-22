@@ -16,7 +16,7 @@ function pix(e) {
 
 const BADGES = [
   ["first", "🎯", "First canvas"], ["perfect", "💎", "Perfect day"], ["combo5", "🔥", "5 in a row"], ["combo10", "🌠", "10 in a row"],
-  ["speed", "⚡", "Right in under 4 seconds"], ["streak3", "📅", "3-day streak"], ["streak7", "🏆", "7-day streak"], ["golden", "🌟", "Struck gold"],
+  ["speed", "⚡", "Right in under 5 seconds"], ["streak3", "📅", "3-day streak"], ["streak7", "🏆", "7-day streak"], ["golden", "🌟", "Struck gold"],
   ["endless15", "🌀", "15 right in Unlimited"], ["lvl5", "🧠", "Reach rank 5"], ["lvl10", "👑", "Reach rank 10"], ["k1", "💯", "All 15 right, all fast"],
   ["top", "🌈", "Rainbow sky"], ["bottom", "😱", "Miss 3 in a row"], ["comeback", "🚀", "4 right after a miss"], ["tourist", "🔮", "Purple sky"],
 ];
@@ -237,50 +237,43 @@ function ask() {
   marks(); $("tag").innerHTML = q.golden ? "<b>GOLD PAINT, DOUBLE POINTS</b>" : ""; $("qText").className = q.q.length > 70 ? "long" : q.q.length > 42 ? "mid" : "";
   $("qText").innerHTML = q.q.split(" ").map((w, i) => `<i style="--w:${(i % 7) * .05}s;--d:${18 + (i * 37) % 40}px;--r:${(i * 53) % 25 - 12}deg">${esc(w)}</i>`).join(" ");
   const big = $("qText"); big.style.fontSize = ""; for (let s = parseFloat(getComputedStyle(big).fontSize); s > 20 && big.scrollWidth > big.clientWidth; s -= 1) big.style.fontSize = `${s - 1}px`; // a very long word shrinks its question instead of breaking in two
-  $("game").classList.remove("melt"); $("mean").classList.add("hidden"); $("ask").classList.remove("hidden"); $("after").classList.add("hidden"); $("hint").textContent = ""; $("clock").classList.remove("late");
+  $("game").classList.remove("melt"); $("ask").classList.remove("hidden"); $("after").classList.add("hidden"); $("hint").textContent = ""; $("clock").classList.remove("late");
   const inp = $("guess"); inp.value = ""; inp.disabled = false; inp.focus({ preventScroll: true });
-  G.locked = false; G.sure = ""; G.t0 = performance.now(); G.lastTick = 6; runClock();
+  G.locked = false; G.t0 = performance.now(); G.lastTick = 6; runClock();
 }
 function runClock() {
-  const run = G; G.paused = 0; cancelAnimationFrame(G.raf);
+  const run = G; cancelAnimationFrame(G.raf);
   const step = now => {
-    if (run !== G || G.locked || G.over || G.paused) return; const left = Math.min(C.seconds, Math.max(0, C.seconds - (now - G.t0) / 1000)), n = Math.ceil(left);
+    if (run !== G || G.locked || G.over) return; const left = Math.min(C.seconds, Math.max(0, C.seconds - (now - G.t0) / 1000)), n = Math.ceil(left);
     $("timerBar").style.strokeDashoffset = left / C.seconds - 1; $("secs").textContent = n;
     if (n <= 5 && n < G.lastTick) { if (G.lastTick === 6) { $("clock").classList.add("late"); say(line("hurry"), "sad"); } G.lastTick = n; sfx.tick(); }
     if (left <= 0) { // typed something but never hit enter? it still counts
-      const v = $("guess").value.trim(), q = G.qs[G.i]; if (v && exact(q, v)) return result(true); const s = v && norm(v) !== G.sure ? suggest(q, v) : []; return s.length ? didYouMean(v, s[0], true) : result(false, "time");
+      const v = $("guess").value.trim(), q = G.qs[G.i]; if (v && isRight(q, v)) return result(true); return result(false);
     }
     G.raf = requestAnimationFrame(step);
   };
   G.raf = requestAnimationFrame(step);
 }
-// a misspelled answer: offer the closest real one, yes or no. The clock waits. No goes back to typing with the time that was left.
-function didYouMean(v, word, outOfTime) {
-  G.paused = performance.now(); cancelAnimationFrame(G.raf); $("ask").classList.add("hidden"); $("mean").classList.remove("hidden"); $("hint").textContent = ""; $("guess").blur(); sfx.close(); say(line("mean"), "happy");
-  $("meanWord").textContent = `${word}?`;
-  const answer = then => () => { if (G.locked || !G.paused) return; G.t0 += performance.now() - G.paused; G.paused = 0; $("mean").classList.add("hidden"); then(); };
-  $("meanYes").onclick = answer(() => { $("guess").value = word; result(exact(G.qs[G.i], word), "guess"); });
-  $("meanNo").onclick = answer(() => {
-    if (outOfTime) return result(false, "time");
-    G.sure = norm(v); $("ask").classList.remove("hidden"); const g = $("guess"); g.focus({ preventScroll: true }); g.select(); say(line("retype")); runClock(); // the same word again is taken as final
-  });
-  setTimeout(() => $("meanYes").focus({ preventScroll: true }), 60);
-}
+// a typo is fixed on the spot and counts as right, at the moment Enter was pressed
+const isRight = (q, v) => { if (exact(q, v)) return true; if (!typo(q, v)) return false; $("guess").value = q.show; return true; };
 function nextAsk() { G.i++; setSky(skyFor(G.correct), true); if (V.drip > 0) V.dripOut = V.t; hideBanner(); ask(); const q = G.qs[G.i]; q.golden ? say(line("gold"), "gold") : say(G.i % 3 || V.level === 5 || skyFor(G.correct) === 5 ? line("ask") : `${(skyFor(G.correct) + 1) * C.perColor - EARLY - G.correct} more for the ${LEVELS[skyFor(G.correct) + 1].name.toLowerCase()} sky!`); }
 
 $("ask").onsubmit = e => {
   e.preventDefault(); if (!G || G.locked) return; const v = $("guess").value.trim(); if (!v) { $("hint").textContent = "Scream something first!"; $("guess").focus(); return; }
-  const q = G.qs[G.i]; if (exact(q, v)) return result(true, "guess"); const s = norm(v) !== G.sure ? suggest(q, v) : []; s.length ? didYouMean(v, s[0]) : result(false, "guess");
+  const q = G.qs[G.i]; if (isRight(q, v)) return result(true);
+  // not it: the question stays open and the clock keeps running, so type again
+  $("hint").textContent = "Not it. Try again!"; $("guess").focus({ preventScroll: true }); $("guess").select(); sfx.wrong(); shake();
 };
 
 function gain(q, secs) {
   G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo); G.correct++; G.climb++; G.misses = 0;
   const pts = Math.round((50 + Math.round(Math.max(0, C.seconds - secs) / C.seconds * 100)) * MULTS[Math.min(G.combo, MULTS.length - 1)] * (q.golden ? 2 : 1)); G.score += pts; return pts;
 }
-function result(ok, how) {
+// right, or out of time
+function result(ok) {
   if (G.locked) return; G.locked = true; cancelAnimationFrame(G.raf);
   const q = G.qs[G.i], secs = Math.max(.1, (performance.now() - G.t0) / 1000), guess = $("guess").value.trim(); $("guess").blur(); $("guess").disabled = true;
-  $("ask").classList.add("hidden"); $("mean").classList.add("hidden"); $("after").classList.remove("hidden"); $("hint").textContent = ""; $("clock").classList.remove("late"); $("verdict").className = "verdict" + (ok ? "" : " no");
+  $("ask").classList.add("hidden"); $("after").classList.remove("hidden"); $("hint").textContent = ""; $("clock").classList.remove("late"); $("verdict").className = "verdict" + (ok ? "" : " no");
   if (ok) {
     const before = V.level, pts = gain(q, secs), lv = skyFor(G.correct), tier = boltFor(secs), fast = tier === "g"; sfx.right(G.combo);
     G.grid.push(fast ? "⚡" : "🟩"); $("verdict").innerHTML = `<small>Yes! It is</small><b>${esc(q.show)}</b><small>${G.fixed ? `${tier ? icon("bolt", tier, 22) + " " : ""}${secs.toFixed(1)} seconds` : `+${pts} points`}</small>`; G.times.push(Math.round(secs * 100) / 100);
@@ -288,13 +281,12 @@ function result(ok, how) {
     else if (q.golden) { say(line("right"), "gold"); setBanner("Solid gold!", "gold"); }
     else if (G.combo >= 3) { say(line("combo"), "happy"); setBanner(`${G.combo} in a row!`, "combo"); }
     else { say(line(fast ? "fast" : "right"), "happy"); setBanner(fast ? "Lightning!" : "Correct!", fast ? "fast" : "right", 2); }
-    if (secs < 4) award("speed"); if (q.golden) award("golden"); if (G.combo === 5) award("combo5"); if (G.combo === 10) award("combo10"); if (G.climb >= 4 && G.missed) award("comeback");
+    if (tier === "g") award("speed"); if (q.golden) award("golden"); if (G.combo === 5) award("combo5"); if (G.combo === 10) award("combo10"); if (G.climb >= 4 && G.missed) award("comeback");
   } else {
-    const time = how === "time"; G.combo = G.climb = 0; G.misses++; G.missed = true; G.lives--; G.times.push(null); G.grid.push(time ? "⬛" : "🟥");
-    $("verdict").innerHTML = `${guess ? `<small>You ${time ? "were typing" : "said"}</small><b>${esc(guess)}</b>` : "<b>Too slow</b>"}<small>See the answer at the end</small>`; // the right answer stays secret until the round is over
+    G.combo = G.climb = 0; G.misses++; G.missed = true; G.lives--; G.times.push(null); G.grid.push("🟥");
+    $("verdict").innerHTML = `${guess ? `<small>Your last guess</small><b>${esc(guess)}</b>` : "<b>Too slow</b>"}<small>See the answer at the end</small>`; // the right answer stays secret until the round is over
     setSky("grey", true); shake();
-    if (time) { $("game").classList.add("melt"); V.drip = V.t; V.dripOut = -9; say(line("time"), "scream"); setBanner("Time's up!", "time", 3); sfx.wrong(); }
-    else { say(line("wrong"), "sad"); setBanner("Wrong!", "wrong", 2.2); sfx.wrong(); }
+    $("game").classList.add("melt"); V.drip = V.t; V.dripOut = -9; say(line("time"), "scream"); setBanner("Time's up!", "time", 3); sfx.wrong();
     if (G.misses === 3) award("bottom");
   }
   G.log.push({ q: q.q, a: q.show, ok, g: ok ? "" : guess }); marks(); save();

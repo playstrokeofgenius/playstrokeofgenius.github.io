@@ -1,7 +1,7 @@
 // Rewards and day results: a streak for days in a row, crowns for right answers, bolts for speed, and the two bell curves.
 const METAL = { m: ["Masterpiece", "#7fb4ff", "#1c3a9c", "#ffffff"], p: ["Platinum", "#a8f0f0", "#3c93a8", "#ffffff"], g: ["Gold", "#ffd43c", "#c07c10", "#fff6c0"], s: ["Silver", "#c3c8d6", "#666d82", "#ffffff"], b: ["Bronze", "#e08a4a", "#8a4418", "#ffd2ac"] };
 const CROWN_RULES = [["m", 15, "15"], ["p", 13, "13 or 14"], ["g", 11, "11 or 12"], ["s", 9, "9 or 10"], ["b", 6, "6 to 8"]];
-const BOLT_RULES = [["g", 4, "under 4 seconds"], ["s", 5.5, "under 5.5 seconds"], ["b", 7, "under 7 seconds"]];
+const BOLT_RULES = [["g", 5, "under 5 seconds"], ["s", 6.5, "under 6.5 seconds"], ["b", 8, "under 8 seconds"]];
 const SPEED_MIN = 8; // right answers needed before a day gets a speed rating, so one lucky fast answer is not enough
 const crownFor = right => (CROWN_RULES.find(r => right >= r[1]) || [""])[0];
 const boltFor = secs => secs == null ? "" : (BOLT_RULES.find(r => secs < r[1]) || [""])[0];
@@ -40,14 +40,14 @@ const crownIcon = (m, won, size) => icon(m === "m" ? "master" : "crown", won ? m
 const tally = won => CROWN_RULES.map(([m]) => `<span class="${won[m] ? "" : "none"}">${crownIcon(m, won[m], 22)}<b>${won[m]}</b></span>`).join("");
 
 // ---- how a day compares. There is no server collecting scores, so this is a best guess at a typical player, not real people.
-// right: about 8 of 15, give or take 2.9. speed: about 7.2 seconds per right answer, give or take 1.9.
-const TYPICAL = { right: 8.2, rightSd: 2.9, secs: 7.2, secsSd: 1.9 };
+// right: about 9 of 15, give or take 2.9. speed: about 8.2 seconds per right answer, give or take 2.2.
+const TYPICAL = { right: 9.2, rightSd: 2.9, secs: 8.2, secsSd: 2.2 };
 const chance = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), p = .3989423 * Math.exp(-z * z / 2) * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
 const pct = z => Math.max(1, Math.min(99, Math.round(chance(z) * 100)));
 const avg = times => { const a = times.filter(x => x != null); return a.length ? a.reduce((x, y) => x + y) / a.length : null; };
 // every right answer is worth 1 point plus up to 1 more for speed, so the top of the curve is right AND fast
-const worth = (right, secs) => right * (2 - Math.min(15, secs ?? 15) / 15);
-const overallZ = (right, secs) => { const T = TYPICAL, mid = worth(T.right, T.secs), sd = Math.hypot(T.rightSd * (2 - T.secs / 15), T.right * T.secsSd / 15); return (worth(right, secs) - mid) / sd; };
+const worth = (right, secs) => right * (2 - Math.min(LIVE.seconds, secs ?? LIVE.seconds) / LIVE.seconds);
+const overallZ = (right, secs) => { const T = TYPICAL, mid = worth(T.right, T.secs), sd = Math.hypot(T.rightSd * (2 - T.secs / LIVE.seconds), T.right * T.secsSd / LIVE.seconds); return (worth(right, secs) - mid) / sd; };
 const speedZ = secs => (TYPICAL.secs - secs) / TYPICAL.secsSd;
 
 // ---- the results page
@@ -95,12 +95,12 @@ const facts = list => `<div class="facts">${list.map(([a, b]) => `<div><b>${a}</
 const steps = z => Math.abs(z) < .15 ? "Right at average" : `${Math.abs(z).toFixed(1)} steps ${z > 0 ? "above" : "below"}`;
 function dayCard({ correct, times = [], streak }) {
   const secs = avg(times), r = crownFor(correct), b = boltFor(correct >= SPEED_MIN ? secs : null), zAll = overallZ(correct, secs), all = pct(zAll), zs = secs == null ? 0 : speedZ(secs), fast = secs == null ? null : pct(zs), sec = secs == null ? "" : secs.toFixed(1), T = TYPICAL;
-  const hits = times.filter(t => t != null), PT = 50 / ROUND, ptsRight = Math.round(correct * PT), ptsFast = Math.round(worth(correct, secs) * PT) - ptsRight, mid = worth(T.right, T.secs) * PT, sd = Math.hypot(T.rightSd * (2 - T.secs / 15), T.right * T.secsSd / 15) * PT, SZ = v => (T.secs - v) / T.secsSd;
+  const hits = times.filter(t => t != null), PT = 50 / ROUND, ptsRight = Math.round(correct * PT), ptsFast = Math.round(worth(correct, secs) * PT) - ptsRight, mid = worth(T.right, T.secs) * PT, sd = Math.hypot(T.rightSd * (2 - T.secs / LIVE.seconds), T.right * T.secsSd / LIVE.seconds) * PT, SZ = v => (T.secs - v) / T.secsSd;
   const won = [["crown", r, r === "m" ? "Masterpiece" : r ? `${METAL[r][0]} crown` : "No crown yet", `${correct} of ${ROUND} right`], ["bolt", b, b ? `${METAL[b][0]} speed` : "No speed yet", secs == null ? "Right answers only" : correct < SPEED_MIN ? `Needs ${SPEED_MIN} right` : `${sec} sec average`], ["fire", streak ? "g" : "", `${streak} day streak`, streak ? "Come back tomorrow" : "Starts today"]];
   return `<div class="won">${won.map(([k, m, t, s]) => `<div class="c-${k}">${icon(k, m, 62)}<b>${t}</b><small>${s}</small></div>`).join("")}</div>
     <section class="graph g-all"><h3><span>Overall</span><b>${all}%</b></h3><p>Right and fast together. You beat about ${all} in 100 typical players.</p>${bell(zAll, { you: ptsRight + ptsFast, ticks: [-2, -1, 0, 1, 2].map(v => Math.max(0, Math.round(mid + v * sd))), low: "Lower score", high: "Higher score" })}${facts([[ptsRight + ptsFast, "score out of 100"], [ptsRight, "from right answers"], [ptsFast, "from speed"]])}<p class="key">${steps(zAll)}. Each color is one step from average, with how many people land there.</p></section>
     <section class="graph g-fast"><h3><span>Speed</span><b>${fast == null ? "None" : fast + "%"}</b></h3>${fast == null ? `<p>Get one right to see your speed.</p>` : `<p>Right answers only. You were faster than about ${fast} in 100 typical players.</p>${bell(zs, { you: sec + "s", ticks: [-2, -1, 0, 1, 2].map(v => (T.secs - v * T.secsSd).toFixed(1) + "s"), low: "Slower", high: "Faster", zones: [[SZ(7), SZ(5.5), "b", "7s"], [SZ(5.5), SZ(4), "s", "5.5s"], [SZ(4), 3.2, "g", "Under 4s"]] })}${facts([[sec + "s", "your average"], [Math.min(...hits).toFixed(1) + "s", "fastest"], [Math.max(...hits).toFixed(1) + "s", "slowest"]])}`}</section>
-    <section class="graph g-each"><h3><span>Question by question</span></h3><p>Seconds for each right answer. An X is a miss.</p>${eachQ(times)}${facts(BOLT_RULES.map(([m, , how]) => [`${icon("bolt", m, 22)} ${hits.filter(t => boltFor(t) === m).length}`, { g: "under 4 sec", s: "4 to 5.5 sec", b: "5.5 to 7 sec" }[m]]))}</section>
+    <section class="graph g-each"><h3><span>Question by question</span></h3><p>Seconds for each right answer. An X is a miss.</p>${eachQ(times)}${facts(BOLT_RULES.map(([m, , how]) => [`${icon("bolt", m, 22)} ${hits.filter(t => boltFor(t) === m).length}`, { g: "under 5 sec", s: "5 to 6.5 sec", b: "6.5 to 8 sec" }[m]]))}</section>
     <section class="graph g-right"><h3><span>Right answers</span><b>${correct} of ${ROUND}</b></h3><p>${r === "m" ? "Every single one. A masterpiece." : (([m, n]) => `${n - correct} more for ${m === "m" ? "a Masterpiece" : `the ${METAL[m][0].toLowerCase()} crown`}.`)([...CROWN_RULES].reverse().find(x => x[1] > correct))} Bars show how often a typical player gets each score.</p>${tenLine(correct)}</section>
     <p class="fine">Percentages are estimates against a typical player, not live scores from other people.</p>`;
 }
