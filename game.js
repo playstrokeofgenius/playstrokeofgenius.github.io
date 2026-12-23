@@ -132,7 +132,7 @@ function slideSky(way = 1) {
 }
 function wholeSky() { PAN.mixed = false; sky(V.sky, V.painted); blitSky(); }
 function slide(change) {
-  const screen = () => ["home", "game", "end"].map($).find(e => !e.classList.contains("hidden")), root = getComputedStyle(document.documentElement), ghosts = [];
+  const screen = () => ["home", "game", "end", "mp"].map($).find(e => e && !e.classList.contains("hidden")), root = getComputedStyle(document.documentElement), ghosts = [];
   if (!calm) for (const old of [screen(), $("banner")]) if (old && !old.classList.contains("hidden")) { // a still copy of what is leaving, in the colors it had
     const r = old.getBoundingClientRect(), from = old.querySelectorAll("canvas"), g = old.cloneNode(true); g.querySelectorAll("canvas").forEach((c, i) => { if (from[i].width) c.getContext("2d").drawImage(from[i], 0, 0); });
     g.inert = true; g.setAttribute("aria-hidden", "true"); g.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;transform:none;z-index:${old.id === "banner" ? 2 : 1};pointer-events:none`;
@@ -148,7 +148,7 @@ function slide(change) {
 // a small shake for a miss: the card and the sky jolt a few pixels and settle
 function shake() {
   if (calm) return; const at = [0, -5, 5, -4, 3, -1, 0], o = { duration: 320, easing: "linear" };
-  $("game").animate(at.map(x => ({ translate: `${x}px 0` })), o); for (const id of ["skybox", "drip"]) $(id).animate(at.map(x => ({ translate: `${-x * .6}px 0`, scale: "1.02" })), o);
+  ($("game").classList.contains("hidden") && $("mp") || $("game")).animate(at.map(x => ({ translate: `${x}px 0` })), o); for (const id of ["skybox", "drip"]) $(id).animate(at.map(x => ({ translate: `${-x * .6}px 0`, scale: "1.02" })), o);
 }
 
 // ============ Sound ============
@@ -183,12 +183,12 @@ function award(id) {
   if (P.badges[id] || (G && G.mode === "test")) return; P.badges[id] = true; store.set("badges", P.badges);
   const b = BADGES.find(b => b[0] === id); toast(`${pix(b[1])} New in your trophy case: ${b[2]}`); sfx.fanfare();
 }
-function show(id) { ["home", "case", "game", "end"].forEach(s => $(s).classList.toggle("hidden", s !== id)); document.body.classList.toggle("playing", id === "game"); document.body.classList.toggle("title", id === "home"); document.body.classList.toggle("athome", id === "home" || id === "case"); }
+function show(id) { ["home", "case", "game", "end", "mp"].forEach(s => $(s)?.classList.toggle("hidden", s !== id)); document.body.classList.toggle("playing", id === "game" || id === "mp"); document.body.classList.toggle("title", id === "home"); document.body.classList.toggle("athome", id === "home" || id === "case"); }
 const halfway = () => { const s = store.get("canvas", null); return s && s.n === ROUND && s.day === today() && !(P.daily && P.daily.day === s.day) ? s : null; };
 
 function renderHome() {
   scrollTo(0, 0);
-  if (G) { G.over = true; cancelAnimationFrame(G.raf); } hush();
+  if (G) { G.over = true; cancelAnimationFrame(G.raf); } hush(); if (typeof leaveLobby === "function") leaveLobby();
   const d = today(), played = P.daily && P.daily.day === d, half = halfway();
   $("oneline").innerHTML = `<i>${ROUND}</i> questions. <i>${LIVE.seconds}</i> seconds each. ${CROWN_RULES[0][1] === ROUND ? `All ${ROUND}` : `${CROWN_RULES[0][1]} right`} is a <i>masterpiece.</i>`;
   $("go").textContent = played ? "See results" : "Paint the way"; $("dailyText").innerHTML = played ? `Next one in <span class="cd"></span>` : half ? `${half.i} of ${ROUND} done, keep going` : "Today's challenge"; setMan(manNow);
@@ -221,7 +221,7 @@ function start(mode, cfg = LIVE) {
   G = { mode, qs, i: 0, score: 0, combo: 0, maxCombo: 0, lives: C.lives, grid: [], log: [], correct: 0, times: [], used: new Set(store.get("seen", [])), climb: 0, misses: 0, missed: false, fixed: mode !== "endless", pool: pools(C) };
   const half = mode === "daily" && halfway(); if (half && half.ids && half.ids.every(id => BYID.has(id))) G.qs = half.ids.map(id => ({ ...BYID.get(id) })); // a day already started keeps its own questions
   if (half) Object.assign(G, { i: half.i, score: half.score, combo: half.combo, maxCombo: half.maxCombo, correct: half.correct, grid: half.grid, log: half.log, times: half.times || [] });
-  setSky(skyFor(G.correct)); show("game"); scrollTo(0, 0); ask(); say(line(mode === "daily" ? "dailyStart" : mode === "test" ? "test" : "endlessStart"));
+  if (typeof track === "function") track("start", G); setSky(skyFor(G.correct)); show("game"); scrollTo(0, 0); ask(); say(line(mode === "daily" ? "dailyStart" : mode === "test" ? "test" : "endlessStart"));
 }
 function endlessQ() {
   if (G.used.size > BANK.length * .6) G.used = new Set([...G.used].slice(-200));
@@ -295,14 +295,14 @@ function result(ok, at = performance.now(), gaveUp = false) {
     else { $("game").classList.add("melt"); V.drip = V.t; V.dripOut = -9; say(line("time"), "scream"); setBanner("Time's up!", "time", 3); sfx.time(); }
     if (G.misses === 3) award("bottom");
   }
-  G.log.push({ q: q.q, a: q.show, ok, g: ok ? "" : guess }); marks(); save();
+  if (typeof track === "function") track("answer", { mode: G.mode, i: G.i, right: G.correct, ok, secs: ok ? G.times.at(-1) : null }); G.log.push({ q: q.q, a: q.show, ok, g: ok ? "" : guess }); marks(); save();
   const last = G.fixed ? G.i + 1 >= G.qs.length : G.lives <= 0; $("nextText").textContent = last ? "See your results" : "Next question"; setTimeout(() => $("nextBtn").focus({ preventScroll: true }), 60);
 }
 function save() { if (G.mode === "daily") store.set("canvas", { n: ROUND, ids: G.qs.map(q => q.id), day: today(), i: G.i + 1, score: G.score, combo: G.combo, maxCombo: G.maxCombo, correct: G.correct, grid: G.grid, log: G.log, times: G.times }); }
 $("nextBtn").onclick = () => { if (!G.locked || G.over) return; (G.fixed ? G.i + 1 >= G.qs.length : G.lives <= 0) ? slide(finish) : slide(nextAsk); };
 
 function finish() {
-  G.over = true; const daily = G.mode === "daily", test = G.mode === "test", d = today(), lv = skyFor(G.correct), sky = `${SKY_EMOJI[lv]} ${LEVELS[lv].name} sky`;
+  if (typeof track === "function") setTimeout(track, 0, "end", G); G.over = true; const daily = G.mode === "daily", test = G.mode === "test", d = today(), lv = skyFor(G.correct), sky = `${SKY_EMOJI[lv]} ${LEVELS[lv].name} sky`;
   const xpGain = test ? 0 : G.fixed ? G.correct * 20 + 25 : Math.round(G.score / 10), before = levelInfo(P.xp); P.xp += xpGain; store.set("xp", P.xp); const after = levelInfo(P.xp); let newBest = false; award("first");
   if (daily) {
     if (P.lastDay !== d) { P.streak = d - P.lastDay === 1 ? P.streak + 1 : 1; P.lastDay = d; store.set("streak", P.streak); store.set("lastDay", d); winDay(G.correct, avg(G.times), P.streak, G.times); }

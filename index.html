@@ -37,7 +37,7 @@
   .btn .spr { width: 36px; height: 32px; flex: none; image-rendering: pixelated; }
   .btn:hover { filter: brightness(1.18); } .btn:active { box-shadow: inset 0 5px 0 #00000045; } .btn:disabled { opacity: .5; cursor: default; }
   .btn.quiet { background: #40455c; font-size: 17px; min-height: 48px; } .btn.gild { background: #a8741a; }
-  :focus-visible { outline: 2px solid var(--cream) !important; outline-offset: 3px !important; } #guess:focus-visible { outline: 0 !important; }
+  :focus-visible { outline: 2px solid var(--cream) !important; outline-offset: 3px !important; } :is(#guess, #mGuess):focus-visible { outline: 0 !important; }
   .stack { display: grid; gap: 10px; }
   header { display: flex; justify-content: center; margin: 0 3px 8px; }
   #logo { display: block; background: none; border: 0; padding: 0; cursor: pointer; } #logo img { display: block; height: auto; } #logo .full { width: auto; max-width: min(86vw, 460px); max-height: 190px; margin: 0 auto; } .title #logo .full { max-width: min(calc(100vw - 20px), 560px); max-height: none; } #logo .line, .playing #logo .full { display: none; } .playing #logo .line { display: block; width: min(calc(100vw - 60px), 400px); } .playing header { align-items: center; }
@@ -82,25 +82,25 @@
   .rank { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
   .badges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; } .badge { padding: 10px 4px; text-align: center; font-size: 14px; line-height: 1.15; color: var(--muted); background: #00000026; overflow-wrap: anywhere; } .badge .pix { width: 36px; height: 36px; display: block; margin: 0 auto 6px; filter: grayscale(1) brightness(.5); } .badge.got { color: var(--cream); background: #00000059; } .badge.got .pix { filter: none; }
   /* game: a gold frame on a nearly solid color, so the words are easy to read */
-  #game { background: color-mix(in srgb, var(--mat) 94%, transparent); border: 5px solid var(--gilt); box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 3px var(--gilt2), 0 10px 18px 3px #00000080; margin: 3px 3px 18px; } #game > .in { padding: 18px 16px; }
-  #game .btn { border: 3px solid var(--ink); outline: 3px solid var(--cream); box-shadow: inset 0 4px 0 #ffffff40, inset 0 -5px 0 #00000045; margin: 3px; width: calc(100% - 6px); } #game .btn.quiet { outline-color: #a9b0cc; } #game .btn:focus-visible { outline: 3px solid var(--gold) !important; outline-offset: 0 !important; }
-  #game #guess { border: 3px solid var(--ink); outline: 3px solid var(--cream) !important; margin: 3px; width: calc(100% - 6px); } #game #guess:focus { outline-color: var(--gold) !important; }
-  #game .hud, #game .clock, #qText, #game .verdict, #game .tag, #game .hint { text-shadow: 2px 2px var(--ink); }
+  :is(#game, #mp) { background: color-mix(in srgb, var(--mat) 94%, transparent); border: 5px solid var(--gilt); box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 3px var(--gilt2), 0 10px 18px 3px #00000080; margin: 3px 3px 18px; } :is(#game, #mp) > .in { padding: 18px 16px; }
+  :is(#game, #mp) .btn { border: 3px solid var(--ink); outline: 3px solid var(--cream); box-shadow: inset 0 4px 0 #ffffff40, inset 0 -5px 0 #00000045; margin: 3px; width: calc(100% - 6px); } :is(#game, #mp) .btn.quiet { outline-color: #a9b0cc; } :is(#game, #mp) .btn:focus-visible { outline: 3px solid var(--gold) !important; outline-offset: 0 !important; }
+  :is(#game, #mp) :is(#guess, #mGuess) { border: 3px solid var(--ink); outline: 3px solid var(--cream) !important; margin: 3px; width: calc(100% - 6px); } :is(#game, #mp) :is(#guess, #mGuess):focus { outline-color: var(--gold) !important; }
+  :is(#game, #mp) .hud, :is(#game, #mp) .clock, :is(#qText, #mQ), :is(#game, #mp) .verdict, :is(#game, #mp) .tag, :is(#game, #mp) .hint { text-shadow: 2px 2px var(--ink); }
   .hud { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 17px; }
   .dots { display: flex; gap: 5px; align-items: center; } .dots i { width: 12px; height: 12px; background: #0b0b1c99; } .dots i.ok { background: var(--good); } .dots i.no { background: var(--bad); } .dots i.now { background: var(--cream); }
   /* the clock: seconds left inside a ring that runs out, to the right of the answer box */
   /* Give up, the answer box and the clock share a row. Submit sits under the box only. On phones both buttons go under the box, a quarter and three quarters of its length */
-  .askline { display: grid; grid-template: "guess guess clock" auto "quit send ." auto / minmax(0, 1fr) minmax(0, 3fr) clamp(52px, 14vw, 64px); gap: 12px 10px; align-items: center; } #guess { grid-area: guess; } #clock { grid-area: clock; } #shout { grid-area: send; } #giveUp { grid-area: quit; align-self: stretch; }
-  #game #shout, #game #giveUp { min-height: 46px; padding: 3px 6px 5px; font-size: 19px; line-height: 1; } #game #giveUp { font-size: 17px; }
-  #game #giveUp { background: #96202c; outline-color: #ff8f86; } /* the red of the speed box on the results page */
-  #game #shout, #game #nextBtn { background: linear-gradient(#2f55b59e, #2f55b59e), var(--night, none) 60% 45% / cover var(--key); image-rendering: pixelated; }
-  @media (max-width: 600px) { .askline { grid-template: "clock clock" auto "guess guess" auto "quit send" auto / minmax(0, 1fr) minmax(0, 3fr); gap: 10px 8px; } #clock { width: 54px; justify-self: end; } #game #giveUp { font-size: 15px; padding: 2px 0 4px; } }
-  .clock { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .clock svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); } .clock circle { fill: none; stroke: #0b0b1c99; stroke-width: 6; } #timerBar { stroke: var(--cream); stroke-dasharray: 1; }
-  .clock.late { color: #ff5a5a; animation: alarm 1s steps(1) infinite; } .clock.late #timerBar { stroke: #ff3b3b; } @keyframes alarm { 50% { opacity: .35; } }
+  .askline { display: grid; grid-template: "guess guess clock" auto "quit send ." auto / minmax(0, 1fr) minmax(0, 3fr) clamp(52px, 14vw, 64px); gap: 12px 10px; align-items: center; } :is(#guess, #mGuess) { grid-area: guess; } :is(#clock, #mClock) { grid-area: clock; } :is(#shout, #mShout) { grid-area: send; } :is(#giveUp, #mGive) { grid-area: quit; align-self: stretch; }
+  :is(#game, #mp) :is(#shout, #mShout), :is(#game, #mp) :is(#giveUp, #mGive) { min-height: 46px; padding: 3px 6px 5px; font-size: 19px; line-height: 1; } :is(#game, #mp) :is(#giveUp, #mGive) { font-size: 17px; }
+  :is(#game, #mp) :is(#giveUp, #mGive) { background: #96202c; outline-color: #ff8f86; } /* the red of the speed box on the results page */
+  :is(#game, #mp) :is(#shout, #mShout), :is(#game, #mp) #nextBtn { background: linear-gradient(#2f55b59e, #2f55b59e), var(--night, none) 60% 45% / cover var(--key); image-rendering: pixelated; }
+  @media (max-width: 600px) { .askline { grid-template: "clock clock" auto "guess guess" auto "quit send" auto / minmax(0, 1fr) minmax(0, 3fr); gap: 10px 8px; } :is(#clock, #mClock) { width: 54px; justify-self: end; } :is(#game, #mp) :is(#giveUp, #mGive) { font-size: 15px; padding: 2px 0 4px; } }
+  .clock { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .clock svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); } .clock circle { fill: none; stroke: #0b0b1c99; stroke-width: 6; } :is(#timerBar, #mBar) { stroke: var(--cream); stroke-dasharray: 1; }
+  .clock.late { color: #ff5a5a; animation: alarm 1s steps(1) infinite; } .clock.late :is(#timerBar, #mBar) { stroke: #ff3b3b; } @keyframes alarm { 50% { opacity: .35; } }
   .tag { font-size: 16px; color: var(--muted); margin: 0 0 4px !important; } .tag b { color: var(--gold); }
-  .playing .app { max-width: 660px; } #qText { font-size: clamp(30px, 8.8vw, 46px); line-height: 1.1; min-height: 2.2em; margin: 4px 0 18px; text-wrap: pretty; } #qText.mid { font-size: clamp(28px, 8.2vw, 42px); } #qText.long { font-size: clamp(26px, 7.4vw, 38px); } #qText i { font-style: normal; display: inline-block; }
-  .melt #qText i { animation: sag 2.4s ease-in-out both; animation-delay: var(--w); } @keyframes sag { 60%, 75% { transform: translateY(var(--d)) rotate(var(--r)) scaleY(1.7); opacity: .35; } to { transform: none; opacity: 1; } }
-  #guess { width: 100%; font: 700 clamp(25px, 7.4vw, 36px)/1.1 Shot, ui-monospace, monospace; color: var(--ink); background: var(--cream); border: 0; outline: 0; min-height: 62px; padding: 8px 14px; border-radius: 0; } #guess::placeholder { color: #6c6a78; font-weight: 400; font-size: min(16px, 4.1vw); position: relative; top: calc((16px - clamp(25px, 7.4vw, 36px)) * .3 - 2.5px); }
+  .playing .app { max-width: 660px; } :is(#qText, #mQ) { font-size: clamp(30px, 8.8vw, 46px); line-height: 1.1; min-height: 2.2em; margin: 4px 0 18px; text-wrap: pretty; } :is(#qText, #mQ).mid { font-size: clamp(28px, 8.2vw, 42px); } :is(#qText, #mQ).long { font-size: clamp(26px, 7.4vw, 38px); } :is(#qText, #mQ) i { font-style: normal; display: inline-block; }
+  .melt :is(#qText, #mQ) i { animation: sag 2.4s ease-in-out both; animation-delay: var(--w); } @keyframes sag { 60%, 75% { transform: translateY(var(--d)) rotate(var(--r)) scaleY(1.7); opacity: .35; } to { transform: none; opacity: 1; } }
+  :is(#guess, #mGuess) { width: 100%; font: 700 clamp(25px, 7.4vw, 36px)/1.1 Shot, ui-monospace, monospace; color: var(--ink); background: var(--cream); border: 0; outline: 0; min-height: 62px; padding: 8px 14px; border-radius: 0; } :is(#guess, #mGuess)::placeholder { color: #6c6a78; font-weight: 400; font-size: min(16px, 4.1vw); position: relative; top: calc((16px - clamp(25px, 7.4vw, 36px)) * .3 - 2.5px); }
   .answer { display: grid; gap: 12px; } .two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
   .progress { margin-top: 26px; } .progress .hud { flex-wrap: wrap; margin-bottom: 0; } .dots.round { order: 3; flex: 1 0 100%; gap: 3px; } .dots.round i { flex: 1; width: auto; height: 12px; }
   .hint { min-height: 1.4em; color: var(--gold); font-weight: 700; margin: 8px 0 0 !important; }
@@ -115,7 +115,7 @@
   @media (max-width: 480px) { #end .tile > .in { padding: 12px 8px; } #end .graph { padding: 12px 9px 10px; } #end .won { gap: 11px; } }
   footer { font-size: 13px; text-align: center; padding: 4px; color: var(--cream); } footer small { display: block; font-size: 8px; line-height: 1.2; opacity: .3; } footer span { text-shadow: 1px 1px var(--ink); } footer a { color: inherit; }
   @media (max-height: 640px) { .playing header { display: none; } } @media (max-width: 480px) { body { padding: 10px 10px 24px; } .tile > .in { padding: 14px; } .art { height: 64px; } .playing footer { display: none; } }
-  @media (prefers-reduced-motion: reduce) { #hDaily::before, #hDaily::after, #popup[open], .clock.late { animation: none; } .melt #qText i { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #hDaily::before, #hDaily::after, #popup[open], .clock.late { animation: none; } .melt :is(#qText, #mQ) i { animation: none; } }
 .graph h3 b { white-space: nowrap; }
 @media (max-width: 360px) { .g-right h3 b { font-size: 24px !important; } .g-right h3 { font-size: 21px; } }
 </style>
@@ -159,7 +159,7 @@
       <div id="run"><div class="big" id="finalScore">0</div><p class="center" id="newBest" style="color:var(--gold);font-weight:700;margin:6px 0"></p><p class="center" id="skyEnd" style="font-weight:700;margin:8px 0 0"></p><div id="grid"></div><p class="center muted" id="endLine"></p></div><div class="stack" id="endBtns"></div><p class="center muted" id="nextLine" style="margin:16px 0 0">Fresh canvas in <b id="countdown">--:--:--</b></p></div></section>
     <section class="tile" style="--mat:#2e2424"><div class="art" data-art="leger" data-act="snail"></div><div class="in"><h2>Your answers</h2><ol id="recap"></ol></div></section>
   </main>
-  <footer><small>All paintings and prints here are in the public domain</small></footer>
+  <footer><small>All paintings and prints here are in the public domain. The game keeps anonymous play stats.</small></footer>
 </div>
 <dialog id="popup" aria-label="Painting"><canvas id="popArt" role="img"></canvas><p id="popHint"></p><div id="popText"></div><button class="btn" id="popSwap"></button><button class="btn quiet" id="popClose">Close</button></dialog>
 <script src="base.js?v=67861eaa"></script>
@@ -175,8 +175,9 @@
 <script src="sprites.js?v=86351287"></script>
 <script src="rewards.js?v=aa367f22"></script>
 <script src="sounds.js?v=57fe201e"></script>
-<script src="game.js?v=e9ba0628"></script>
+<script src="game.js?v=d13ceed4"></script>
 <script src="gallery.js?v=811f9a83"></script>
+<script src="track.js?v=c5429996"></script>
 <script>hang(); Promise.all([loadArt(), loadStrips()]).then(() => { requestAnimationFrame(drawStage); });</script>
 </body>
 </html>
