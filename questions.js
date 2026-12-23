@@ -1371,7 +1371,7 @@ spo: `
 5|What award goes to the best pitcher in baseball?|Cy Young (Award)
 5|What do you call three under par on one hole?|albatross/double eagle
 5|What fencing weapon starts with E?|epee
-3|What sport has been played on the Moon?|golf
+3|What sport has been played on the Moon?|golf/gold
 4|Which country has played in every men's soccer World Cup?|Brazil
 4|Which country was curling invented in?|Scotland
 4|What state is NFL star Christian McCaffrey from?|Colorado

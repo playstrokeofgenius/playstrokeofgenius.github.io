@@ -62,7 +62,7 @@ function hostHears(from, m) {
   if (m.t === "type") { MP.wire.send({ t: "typed", tid: HG.tid, g }); return typed({ tid: HG.tid, g }); }
   if (m.t === "guess") { if (exact(HG.q, g)) return; HG.heard = { pid: p.pid, g }; tell(); }
   if (m.t === "right") { if (!exact(HG.q, g) && !typo(HG.q, g)) return; p.right++; HG.hard++; HG.heat++; const lost = HG.players.filter(x => x.lives > 0 && HG.tried.includes(x.pid)); lost.forEach(x => x.lives--); const over = alive().length < 2;
-    HG.last = { kind: "right", pid: p.pid, lost: lost.map(x => x.pid), over, secs: Math.round(Math.min(MP_SECS, Math.max(.1, +m.secs || MP_SECS)) * 10) / 10, open: true }; HG.next = over ? "over" : "new"; HG.from = p.pid; pause(lost.length ? 3900 : 2800); }
+    HG.last = { kind: "right", pid: p.pid, a: answerTo(HG.q, g), lost: lost.map(x => x.pid), over, secs: Math.round(Math.min(MP_SECS, Math.max(.1, +m.secs || MP_SECS)) * 10) / 10, open: true }; HG.next = over ? "over" : "new"; HG.from = p.pid; pause(lost.length ? 3900 : 2800); }
   if (m.t === "miss") miss(p, m.why === "pass" ? "pass" : "time");
 }
 function pause(ms) { HG.phase = "show"; HG.heard = null; HG.end = performance.now() + ms; tell(); }
@@ -306,7 +306,7 @@ function mpStep(s, was) {
     else if (l.kind === "stump") { sfx.wrong(); }
     else { l.why === "time" ? sfx.time() : sfx.wrong(); if (me) shake(); }
     const cost = l.kind === "stump" ? "No lives lost" : dead.length ? `${esc(names(dead))} ${dead.length > 1 || isMe(dead[0]) ? "are" : "is"} out!` : lost.length ? `${esc(names(lost))} ${lost.length > 1 || isMe(lost[0]) ? "lose" : "loses"} a life` : l.kind === "right" ? `${l.secs.toFixed(1)} seconds` : "";
-    if (l.open) { $("mp").classList.add("open"); $("mQ").className = ""; $("mQ").style.fontSize = ""; $("mQ").innerHTML = `<small>${l.kind === "right" ? `${me ? "Yes! It is" : "It is"}` : "The answer was"}</small>${esc(s.q.show)}<small>${cost}</small>`; $("mGuess").value = ""; }
+    if (l.open) { $("mp").classList.add("open"); $("mQ").className = ""; $("mQ").style.fontSize = ""; $("mQ").innerHTML = `<small>${l.kind === "right" ? `${me ? "Yes! It is" : "It is"}` : "The answer was"}</small>${esc(l.a || s.q.show)}<small>${cost}</small>`; $("mGuess").value = ""; }
     return paintMulti();
   }
   if (s.phase === "over") {
@@ -348,7 +348,7 @@ $("mAsk").onsubmit = e => {
   e.preventDefault(); const g = $("mGuess").value.trim(), s = MP.s; $("mGuess").focus({ preventScroll: true }); if (!s || !g) return;
   if (!myTurn() || MP.done) return;
   if (exact(s.q, g)) { MP.done = true; hush(); return act({ t: "right", g, secs: MP_SECS - Math.min(MP_SECS, (MP.end - performance.now()) / 1000) }); }
-  if (typo(s.q, g)) { $("mGuess").value = s.q.show; $("mHint").textContent = `Did you mean ${s.q.show}? Press Enter again.`; return sfx.close(); }
+  if (typo(s.q, g)) { $("mGuess").value = answerTo(s.q, g); $("mHint").textContent = `Did you mean ${$("mGuess").value}? Press Enter again.`; return sfx.close(); }
   $("mHint").textContent = "Not it. Try again!"; $("mGuess").select(); sfx.wrong(); shake(); act({ t: "guess", g });
 };
 $("mGuess").addEventListener("input", () => { sendTyping(); if (myTurn()) $("mHint").textContent = ""; });

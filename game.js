@@ -294,7 +294,7 @@ $("ask").onsubmit = e => {
   const q = G.qs[G.i], now = performance.now();
   if (exact(q, v)) return result(true, now);
   if (typo(q, v)) { // put the right spelling in the box and wait for a second Enter, with the clock still running
-    const g = $("guess"); g.value = q.show; g.focus({ preventScroll: true }); g.setSelectionRange(g.value.length, g.value.length); $("hint").textContent = `Did you mean ${q.show}? Press Enter again.`; return sfx.close();
+    const g = $("guess"); g.value = answerTo(q, v); g.focus({ preventScroll: true }); g.setSelectionRange(g.value.length, g.value.length); $("hint").textContent = `Did you mean ${g.value}? Press Enter again.`; return sfx.close();
   }
   // not it: the question stays open and the clock keeps running, so type again
   $("hint").textContent = "Not it. Try again!"; $("guess").focus({ preventScroll: true }); $("guess").select(); sfx.wrong(); shake();
@@ -314,7 +314,7 @@ function result(ok, at = performance.now(), gaveUp = false) {
   $("ask").classList.add("hidden"); $("after").classList.remove("hidden"); $("hint").textContent = ""; $("clock").classList.remove("late"); $("verdict").className = "verdict" + (ok ? "" : " no");
   if (ok) {
     const before = V.level, pts = gain(q, secs), lv = skyFor(G.correct), tier = boltFor(secs), fast = tier === "g"; sfx.right(G.combo);
-    G.grid.push(fast ? "⚡" : "🟩"); $("verdict").innerHTML = `<small>Yes! It is</small><b>${esc(q.show)}</b><small>${G.fixed ? `${tier ? icon("bolt", tier, 22) + " " : ""}${secs.toFixed(1)} seconds` : `+${pts} points`}</small>`; G.times.push(Math.round(secs * 100) / 100);
+    G.grid.push(fast ? "⚡" : "🟩"); $("verdict").innerHTML = `<small>Yes! It is</small><b>${esc(answerTo(q, guess))}</b><small>${G.fixed ? `${tier ? icon("bolt", tier, 22) + " " : ""}${secs.toFixed(1)} seconds` : `+${pts} points`}</small>`; G.times.push(Math.round(secs * 100) / 100);
     if (lv > before) { say(VOICE.up[lv], "scream"); setBanner(LEVELS[lv].name + (lv === 5 ? " sky!" : " unlocked!"), "up", 3.2); sfx.fanfare(); if (lv === 4) award("tourist"); if (lv === 5) { award("top"); splatter(120); } }
     else if (q.golden) { say(line("right"), "gold"); setBanner("Solid gold!", "gold"); }
     else if (G.combo >= 3) { say(line("combo"), "happy"); setBanner(`${G.combo} in a row!`, "combo"); }
@@ -328,7 +328,7 @@ function result(ok, at = performance.now(), gaveUp = false) {
     else { $("game").classList.add("melt"); V.drip = V.t; V.dripOut = -9; say(line("time"), "scream"); setBanner("Time's up!", "time", 3); sfx.time(); }
     if (G.misses === 3) award("bottom");
   }
-  if (typeof track === "function") track("answer", { mode: G.mode, i: G.i, right: G.correct, ok, secs: ok ? G.times.at(-1) : null }); G.log.push({ q: q.q, a: q.show, ok, g: ok ? "" : guess }); marks(); save();
+  if (typeof track === "function") track("answer", { mode: G.mode, i: G.i, right: G.correct, ok, secs: ok ? G.times.at(-1) : null }); G.log.push({ q: q.q, a: ok ? answerTo(q, guess) : q.show, ok, g: ok ? "" : guess }); marks(); save();
   const last = G.fixed ? G.i + 1 >= G.qs.length : G.lives <= 0; $("nextText").textContent = last ? "See your results" : "Next question"; setTimeout(() => $("nextBtn").focus({ preventScroll: true }), 60);
 }
 function save() { if (G.mode === "daily") store.set("canvas", { n: ROUND, ids: G.qs.map(q => q.id), day: today(), i: G.i + 1, score: G.score, combo: G.combo, maxCombo: G.maxCombo, correct: G.correct, grid: G.grid, log: G.log, times: G.times }); }

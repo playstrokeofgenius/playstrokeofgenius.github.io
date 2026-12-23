@@ -48,4 +48,11 @@ function typo(q, guess) {
   for (const v of VOCAB) if (!q.ok.some(a => tight(a) === v.t) && spelledLike(word, v.t, best) < best) return false; // closer to some other answer
   return true;
 }
+// Which answer to show for a right guess. "Name one of..." questions have several different ones, so it is the one the player typed (in full: "John" gives John Lennon). Everything else shows its main answer
+function answerTo(q, guess) {
+  if (!/^name (a|an|one)\b/i.test(q.q)) return q.show;
+  const list = q.a.split("/").map(a => ({ show: lineOf(q.q, a, q.d).show, ok: accepted(a) })), g = tight(norm(guess)), like = f => list.find(x => f({ ...q, ok: x.ok }));
+  const hit = list.find(x => x.ok.some(a => tight(a) === g)) || like(p => exact(p, guess)) || like(p => typo(p, guess)); if (!hit) return q.show;
+  return list.filter(x => x.ok.some(a => tight(a).includes(tight(hit.ok[0])))).sort((a, b) => b.show.length - a.show.length)[0].show;
+}
 setTimeout(() => VOCAB.forEach(v => sound(v.t)), 1200); // get the slow part done before anyone presses Enter
