@@ -38,8 +38,8 @@ function hideBanner() { clearTimeout(bannerOff); $("banner").classList.add("hidd
 const EARLY = 1, skyFor = correct => correct ? Math.min(LEVELS.length - 1, Math.floor((correct + EARLY) / C.perColor)) : 0;
 const MATS = ["#12275a", "#5a3d08", "#0e4229", "#5c1218", "#371a66", "#2d1440"], KEYS = ["#2f55b5", "#b07a10", "#2b8446", "#c0332b", "#7c3bc0", "#a8327c"];
 function setPaint() { const s = document.documentElement.style, l = V.level; s.setProperty("--mat", l === "grey" ? "#2a2a33" : MATS[l]); s.setProperty("--key", l === "grey" ? "#555a70" : KEYS[l]); }
-function setSky(l, animate) {
-  if (l === V.level && animate) return; V.from = animate ? V.level : l; V.level = l; V.upAt = animate && !calm ? V.t : -9; setPaint();
+function setSky(l, animate, soft = false) { // soft: the whole sky melts from one color to the next, for multiplayer, where the painting stays put. Otherwise the color sweeps in, or waits on the next slide
+  if (l === V.level && animate) return; V.soft = soft; V.from = animate ? V.level : l; V.level = l; V.upAt = animate && !calm ? V.t : -9; setPaint();
 }
 const ctxs = Object.fromEntries(["world", "drip", "host"].map(i => [i, $(i).getContext("2d")])), frame = new ImageData(W, H), frameBuf = new Uint32Array(frame.data.buffer);
 // The sky is one long strip: the painting, then copy after copy of it. Some copies have the cypress, whose left edge hides the join.
@@ -107,7 +107,7 @@ function drawStage(now) {
   const t = V.t, still = calm ? 1 : t, m = V.say.mood;
   // the sky drifts slowly ("sky" in config.js sets how fast, 0 holds it still) and is only repainted a few times a second
   const sweep = V.upAt > 0 ? (t - V.upAt) / (V.level === "grey" ? 1 : 1.7) : 2; const moving = now < slideEnd; if (moving) V.upAt += V.upAt > 0 ? Math.min(.1, dt) : 0; else if (!calm) V.sky += Math.min(.1, dt) * C.sky * .035;
-  if (moving ? V.upAt < 0 && V.painted !== V.level : sweep < 1.4 || now - skyLast > 120 || V.painted !== V.level) { skyLast = now; V.painted = V.level; if (!PAN.cut) joinSky(); sky(V.sky, V.level, V.from, sweep); blitSky(); }
+  if (moving ? V.upAt < 0 && V.painted !== V.level : sweep < 1.4 || now - skyLast > 120 || V.painted !== V.level) { skyLast = now; V.painted = V.level; if (!PAN.cut) joinSky(); V.soft && sweep < 1.2 ? meltSky(sweep / 1.2) : sky(V.sky, V.level, V.from, V.soft ? 2 : sweep); blitSky(); }
   if (!/\b(dev|fonts|logos|playing)\b/.test(document.body.className)) {
     F.fill(0); const n = talk(still, calm ? 99 : t - V.say.at, V.say.line, m === "sad" ? "grey" : m === "gold" ? "gold" : V.level, m === "gold" ? "happy" : m), txt = V.say.line.slice(0, n); blitTo("host", 83); if (txt !== spoken) $("hostText").textContent = spoken = txt;
   }
@@ -129,6 +129,10 @@ function slideSky(way = 1) {
   drift(from, true); slideEnd = performance.now() + SLIDE;
   const moves = skyMoves = [$("pan").animate([{ transform: "translateX(0)" }, { transform: `translateX(${-go * s}px)` }], EASE), $("drip").animate([{ transform: "none" }, { transform: `translateX(${-100 * way}%)` }], EASE)];
   moves[0].onfinish = () => { const x = skyAt(); if (PAN.mixed) wholeSky(); moves.forEach(m => m.cancel()); skyMoves = []; drift(x); };
+}
+function meltSky(p) { // every pixel moves from its old color to its new one at the same pace
+  const k = Math.round((1 - Math.cos(Math.max(0, p) * Math.PI)) * 128), j = 256 - k; sky(V.sky, V.from); const old = F.slice(); sky(V.sky, V.level);
+  for (let i = 0; i < F.length; i++) { const a = old[i], b = F[i]; if (a !== b) F[i] = (0xff000000 | ((a & 0xff00ff) * j + (b & 0xff00ff) * k) / 256 & 0xff00ff | ((a & 0xff00) * j + (b & 0xff00) * k) / 256 & 0xff00) >>> 0; }
 }
 function wholeSky() { PAN.mixed = false; sky(V.sky, V.painted); blitSky(); }
 function slide(change) {

@@ -145,7 +145,7 @@ addEventListener("pagehide", () => { if (MP.wire) MP.wire.send({ t: MP.host ? "e
 // ---- the screen
 (() => {
   const css = document.createElement("style"); css.textContent = `
-    #hMulti { width: calc(100% - 14px); height: clamp(46px, 13vw, 58px); min-height: 0; padding: 0 14px; font-size: clamp(21px, 6vw, 28px); margin: 0 7px 32px; border: 4px solid var(--ink); outline: 0; text-shadow: 3px 0 var(--ink), -3px 0 var(--ink), 0 3px var(--ink), 0 -3px var(--ink), 2px 2px var(--ink), -2px 2px var(--ink), 2px -2px var(--ink), -2px -2px var(--ink), 3px 4px var(--ink) !important; background: linear-gradient(90deg, #02301000 0 12%, #023010a0 28% 72%, #02301000 88%) center / 100% 100%, #2fae48 url(${STRIPS.lilies}) 40% 50% / cover; background-blend-mode: normal, luminosity; box-shadow: inset 0 4px 0 #d6ffc890, inset 4px 0 0 #a8f0a070, inset -4px 0 0 #0c501c90, 0 0 0 4px #fff3c4, 0 0 0 7px var(--ink), 0 9px 0 4px #0d5a22, 0 9px 0 7px var(--ink); }
+    #hMulti { width: calc(100% - 14px); height: clamp(46px, 13vw, 58px); min-height: 0; padding: 0 14px; font-size: clamp(21px, 6vw, 28px); margin: 0 7px 32px; border: 4px solid var(--ink); outline: 0; text-shadow: 3px 0 var(--ink), -3px 0 var(--ink), 0 3px var(--ink), 0 -3px var(--ink), 2px 2px var(--ink), -2px 2px var(--ink), 2px -2px var(--ink), -2px -2px var(--ink), 3px 4px var(--ink) !important; background: linear-gradient(90deg, #02301000 0 12%, #023010a8 28% 72%, #02301000 88%) center / 100% 100%, #2fae48 url(banners/leaf.png) center / cover; image-rendering: pixelated; box-shadow: inset 0 4px 0 #d6ffc890, inset 4px 0 0 #a8f0a070, inset -4px 0 0 #0c501c90, 0 0 0 4px #fff3c4, 0 0 0 7px var(--ink), 0 9px 0 4px #0d5a22, 0 9px 0 7px var(--ink); }
     #hMulti:active { transform: translateY(6px); box-shadow: inset 0 4px 0 #d6ffc890, 0 0 0 4px #fff3c4, 0 0 0 7px var(--ink), 0 3px 0 4px #0d5a22, 0 3px 0 7px var(--ink); }
     .title #hMulti { filter: drop-shadow(0 7px 9px #000000b0); } .title #hMulti:hover { filter: brightness(1.08) drop-shadow(0 7px 9px #000000b0); }
     #mp h2 { text-shadow: 2px 2px var(--ink); } #mp .go { background: #2b8446; } #mp .mrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 6px; }
@@ -197,6 +197,7 @@ addEventListener("pagehide", () => { if (MP.wire) MP.wire.send({ t: MP.host ? "e
     @media (max-width: 345px) { .seat { width: 68px; margin-left: -34px; } .hearts { --h: 1.15; } .frame { --k: 1.5; } .spot b { font-size: 15px; } .spot { padding: 0 0 6px; } .spot b.long, .spot b.wide { font-size: 12px; letter-spacing: -.6px; } .spot.pop button::after { top: 70px; } }
     ${calm ? "#mp i, #mp .hop, #mSeats::before, #mSeats::after, .seat::before { animation: none !important; } .hearts .risk { background-position-x: calc(3 * var(--x)); } .hearts .break { background-position-x: calc(6 * var(--x)); } .who[data-pose=cheer] { background-position-x: calc(3 * var(--w)); }" : ""}
     #mTurn { font-size: 20px; line-height: 1.1; margin: 0; font-weight: 700; color: var(--muted); text-shadow: 2px 2px var(--ink); } #mTurn.me { color: var(--gold); }
+    #mp, #mPop { transition: background-color 1.4s linear; } #mPop:not(.snap) { transition: transform .3s steps(8, end), opacity .12s, background-color 1.4s linear; }
     #mp.open #mQ { color: var(--good); } #mp.open #mQ small { display: block; font-size: 20px; color: var(--text); font-weight: 400; } #mLeave { display: block; margin: 14px auto 0; font: inherit; font-size: 16px; color: var(--muted); background: none; border: 0; padding: 6px 14px; text-decoration: underline; cursor: pointer; }
     #mWin { text-align: center; } #mWin h2 { font-size: clamp(34px, 11vw, 56px); line-height: 1; margin: 10px 0 14px; color: var(--gold); overflow-wrap: anywhere; } #mList { list-style: none; margin: 0 0 16px; } #mList li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px; border-top: 1px solid var(--line); } @media (max-width: 480px) { #mp .art { display: none; } }`;
   document.head.appendChild(css);
@@ -295,7 +296,7 @@ function mpStep(s, was) {
   if (s.phase === "ask") {
     const run = was === "lobby0" && !calm, late = s.left < MP_SECS * 1000 - 200, visit = MP.visit, tid = s.tid, ok = () => MP.visit === visit && MP.s?.tid === tid && MP.s.phase === "ask"; $("mGuess").value = ""; $("mHint").textContent = ""; $("mClock").classList.remove("late"); MP.tick = 6; MP.done = false; MP.typed = ""; $("mTyped").textContent = "";
     const go = () => {
-      if (!ok()) return; if ($("mp").classList.contains("hidden")) show("mp"); if ($("mPlay").classList.contains("hidden")) { $("mRow").innerHTML = ""; $("mPop").classList.add("shut", "snap"); } mpPart("mPlay"); paintMulti(); shut(s.turn); setSky(heatSky(s.heat), true);
+      if (!ok()) return; if ($("mp").classList.contains("hidden")) show("mp"); if ($("mPlay").classList.contains("hidden")) { $("mRow").innerHTML = ""; $("mPop").classList.add("shut", "snap"); } mpPart("mPlay"); paintMulti(); shut(s.turn); setSky(heatSky(s.heat), true, true);
       const open = () => { if (!ok()) return; const el = $("mPop"); el.classList.add("snap"); shut(s.turn); void el.offsetWidth; el.classList.remove("snap"); $("mp").classList.remove("open", "shown"); mpWrite(s.q.q); el.classList.remove("shut"); if (myTurn()) { tone(660, .09, "triangle", .16); tone(990, .16, "triangle", .16, .09); $("mGuess").focus({ preventScroll: true }); } else tone(520, .08, "triangle", .1); };
       late || calm ? open() : setTimeout(() => { if (ok()) fire(s.turn, open); }, run ? 60 : 0);
     };
@@ -303,7 +304,7 @@ function mpStep(s, was) {
     return mpClockRun();
   }
   if (s.phase === "show") {
-    mpPart("mPlay"); const l = s.last, me = isMe(l.pid), who = me ? "You" : nameOf(l.pid); $("mClock").classList.remove("late"); $("mHint").textContent = ""; $("mp").classList.add("shown"); $("mPop").classList.remove("shut"); if (!$("mQ").textContent) mpWrite(s.q.q); const up = heatSky(s.heat) > V.level; setSky(heatSky(s.heat), true); if (up) [523, 659, 784, 1046].forEach((f, i) => tone(f, .1, "square", .05, .25 + i * .07));
+    mpPart("mPlay"); const l = s.last, me = isMe(l.pid), who = me ? "You" : nameOf(l.pid); $("mClock").classList.remove("late"); $("mHint").textContent = ""; $("mp").classList.add("shown"); $("mPop").classList.remove("shut"); if (!$("mQ").textContent) mpWrite(s.q.q); const up = heatSky(s.heat) > V.level; setSky(heatSky(s.heat), true, true); if (up) [523, 659, 784, 1046].forEach((f, i) => tone(f, .1, "square", .05, .25 + i * .07));
     const lost = l.lost || [], dead = lost.filter(id => !(s.players.find(p => p.pid === id)?.lives > 0));
     if (l.kind === "right") { sfx.right(Math.min(12, s.players.find(p => p.pid === l.pid)?.right || 1)); if (lost.length) setTimeout(() => { if (MP.s?.tid !== s.tid) return; if (lost.some(isMe)) { shake(); sfx.wrong(); } else tone(180, .16, "square", .05); }, 850); }
     else if (l.kind === "stump") { sfx.wrong(); }
