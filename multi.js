@@ -145,9 +145,6 @@ addEventListener("pagehide", () => { if (MP.wire) MP.wire.send({ t: MP.host ? "e
 // ---- the screen
 (() => {
   const css = document.createElement("style"); css.textContent = `
-    #hMulti { width: calc(100% - 14px); height: clamp(46px, 13vw, 58px); min-height: 0; padding: 0 14px; font-size: clamp(21px, 6vw, 28px); margin: 0 7px 32px; border: 4px solid var(--ink); outline: 0; text-shadow: 3px 0 var(--ink), -3px 0 var(--ink), 0 3px var(--ink), 0 -3px var(--ink), 2px 2px var(--ink), -2px 2px var(--ink), 2px -2px var(--ink), -2px -2px var(--ink), 3px 4px var(--ink) !important; background: linear-gradient(90deg, #02301000 0 12%, #023010a8 28% 72%, #02301000 88%) center / 100% 100%, #2fae48 url(banners/leaf.png) center / cover; image-rendering: pixelated; box-shadow: inset 0 4px 0 #d6ffc890, inset 4px 0 0 #a8f0a070, inset -4px 0 0 #0c501c90, 0 0 0 4px #fff3c4, 0 0 0 7px var(--ink), 0 9px 0 4px #0d5a22, 0 9px 0 7px var(--ink); }
-    #hMulti:active { transform: translateY(6px); box-shadow: inset 0 4px 0 #d6ffc890, 0 0 0 4px #fff3c4, 0 0 0 7px var(--ink), 0 3px 0 4px #0d5a22, 0 3px 0 7px var(--ink); }
-    .title #hMulti { filter: drop-shadow(0 7px 9px #000000b0); } .title #hMulti:hover { filter: brightness(1.08) drop-shadow(0 7px 9px #000000b0); }
     #mp h2 { text-shadow: 2px 2px var(--ink); } #mp .go { background: #2b8446; } #mp .mrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 6px; }
     #mp .mfield { width: calc(100% - 6px); margin: 3px; font: 700 26px/1.1 Shot, ui-monospace, monospace; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); outline: 3px solid var(--cream) !important; min-height: 54px; padding: 6px 12px; border-radius: 0; } #mp .mfield:focus { outline-color: var(--gold) !important; } #mp .mfield::placeholder { color: #6c6a78; font-weight: 400; font-size: 17px; letter-spacing: 0; }
     #mCode { text-transform: uppercase; letter-spacing: 5px; } #mp label { display: block; font-size: 17px; margin: 16px 0 5px; } #mp .how { font-size: 18px; margin: 8px 0 0; } #mNote { min-height: 1.4em; color: var(--gold); font-weight: 700; margin-top: 12px; }
@@ -201,7 +198,6 @@ addEventListener("pagehide", () => { if (MP.wire) MP.wire.send({ t: MP.host ? "e
     #mp.open #mQ { color: var(--good); } #mp.open #mQ small { display: block; font-size: 20px; color: var(--text); font-weight: 400; } #mLeave { display: block; margin: 14px auto 0; font: inherit; font-size: 16px; color: var(--muted); background: none; border: 0; padding: 6px 14px; text-decoration: underline; cursor: pointer; }
     #mWin { text-align: center; } #mWin h2 { font-size: clamp(34px, 11vw, 56px); line-height: 1; margin: 10px 0 14px; color: var(--gold); overflow-wrap: anywhere; } #mList { list-style: none; margin: 0 0 16px; } #mList li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px; border-top: 1px solid var(--line); } @media (max-width: 480px) { #mp .art { display: none; } }`;
   document.head.appendChild(css);
-  const b = document.createElement("button"); b.className = "btn"; b.id = "hMulti"; b.textContent = "Multiplayer"; $("hEndless").after(b);
   const m = document.createElement("main"); m.id = "mp"; m.className = "tile hidden"; $("game").after(m);
   m.innerHTML = `<div class="in">
     <section id="mDoor"><h2>Multiplayer</h2><p class="how">Take turns with ${MP_SECS} seconds and ${MP_LIVES} lives each. Miss, and the question passes on. If someone else gets it, everyone who missed it loses a life. Last one standing wins.</p>

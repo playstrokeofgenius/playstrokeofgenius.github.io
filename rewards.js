@@ -79,24 +79,90 @@ function eachQ(times) {
   }
   return `<svg class="bell" viewBox="0 0 320 ${ROUND * ROW}" aria-hidden="true" shape-rendering="crispEdges">${s}</svg>`;
 }
+document.addEventListener("click", e => { const on = s => e.target.closest?.(s); if ($("end").classList.contains("hidden") || on("footer")) return; if (on("#seeAll")) return seeResults(); if (slamTimers.length && e.timeStamp > slamAt) clearSlams(); /* not the click that ended the round */ });
 const facts = list => `<div class="facts">${list.map(([a, b]) => `<div><b>${a}</b><small>${b}</small></div>`).join("")}</div>`;
 const better = z => `Better than ${pct(z)}% of players.`;
 function dayCard({ correct, times = [], streak }) {
   const secs = avg(times), r = crownFor(correct), b = boltFor(correct >= SPEED_MIN ? secs : null), sec = secs == null ? "" : secs.toFixed(1), hits = times.filter(t => t != null);
   const won = [["crown", r, r === "m" ? "Masterpiece" : r ? `${METAL[r][0]} crown` : "No crown yet", `${correct} of ${ROUND} right`], ["bolt", b, b ? `${METAL[b][0]} speed` : "No speed yet", secs == null ? "Right answers only" : correct < SPEED_MIN ? `Needs ${SPEED_MIN} right` : `${sec} sec average`], ["fire", streak ? "g" : "", `${streak} day streak`, streak ? "Come back tomorrow" : "Starts today"]];
-  return `<div class="won">${won.map(([k, m, t, s]) => `<div class="c-${k}">${icon(k, m, 62)}<b>${t}</b><small>${s}</small></div>`).join("")}</div>
-    <section class="graph g-all"><h3><span>Overall</span><b class="pts">${correct * POINTS}<small> points</small></b></h3><p>${better(rightZ(correct))}</p>${bell(rightZ(correct))}</section>
-    <section class="graph g-fast"><h3><span>Average speed</span></h3>${secs == null ? `<p>Get one right to see your speed.</p>` : `<p>${better(speedZ(secs))}</p><div class="pace"><b>${sec}s</b><span>Fastest ${Math.min(...hits).toFixed(1)}s<br>Slowest ${Math.max(...hits).toFixed(1)}s</span></div>${bell(speedZ(secs), BOLT_RULES.map(([m, v], i) => [speedZ(v), i ? speedZ(BOLT_RULES[i - 1][1]) : 3.2, m, i ? v + "s" : `Under ${v}s`]).reverse())}`}</section>
-    <section class="graph g-each"><h3><span>Question by question</span></h3><p>Seconds for each right answer. Shorter is faster. Pink is 8 seconds or more.</p>${eachQ(times)}${facts(BOLT_RULES.map(([m, , how]) => [`${icon("bolt", m, 22)} ${hits.filter(t => boltFor(t) === m).length}`, { g: "under 5 sec", s: "5 to 6.5 sec", b: "6.5 to 8 sec" }[m]]))}</section>
-    <section class="graph g-right"><h3><span>Right answers</span><b>${correct} of ${ROUND}</b></h3><p>${r === "m" ? "Every single one. A masterpiece." : (([m, n]) => `${n - correct} more for ${m === "m" ? "a Masterpiece" : `the ${METAL[m][0].toLowerCase()} crown`}.`)([...CROWN_RULES].reverse().find(x => x[1] > correct))} Bars show how often a typical player gets each score.</p>${tenLine(correct)}</section>
-    <p class="fine">Player comparisons are estimates, not live scores.</p>`;
+  const tile = (k, m, t, s) => `<div class="c-${k}" data-k="${k}" data-m="${m}"><canvas class="tsky" data-tint="${k}" width="60" height="64" aria-hidden="true"></canvas><span class="spot">${icon(k, m, 62)}</span><b>${t}</b><small>${s}</small></div>`;
+  return `<div class="won starry">${won.map(w => tile(...w)).join("")}</div>
+    <div id="shareAt"></div><button class="btn" id="seeAll" type="button" aria-expanded="false" aria-controls="dayMore"><span>See results</span><i aria-hidden="true"></i></button>
+    <div id="dayMore" class="hidden"><section class="graph g-right" data-m="${r}"><h3><span>Right answers</span><b>${correct} of ${ROUND}</b></h3><p>${better(rightZ(correct))}</p>${tenLine(correct)}</section>${secs == null ? "" : `<section class="graph g-fast" id="speedChart"><h3><span>Your speed</span></h3><p>${better(speedZ(secs))}</p><div class="pace"><b>${sec}s</b><span>Fastest ${Math.min(...hits).toFixed(1)}s<br>Slowest ${Math.max(...hits).toFixed(1)}s</span></div>${bell(speedZ(secs), BOLT_RULES.map(([m, v], i) => [speedZ(v), i ? speedZ(BOLT_RULES[i - 1][1]) : 3.2, m, i ? v + "s" : `Under ${v}s`]).reverse())}</section>`}<section class="graph g-each"><h3><span>Question by question</span></h3><p>Seconds for each right answer. Shorter is faster. Pink is 8 seconds or more.</p>${eachQ(times)}${facts(BOLT_RULES.map(([m, , how]) => [`${icon("bolt", m, 22)} ${hits.filter(t => boltFor(t) === m).length}`, { g: "under 5 sec", s: "5 to 6.5 sec", b: "6.5 to 8 sec" }[m]]))}</section>
+    <p class="fine">Player comparisons are estimates, not live scores.</p><section class="graph g-ans hidden" id="dayAns"><h3><span>Your answers</span></h3><ol class="recap" id="dayRecap"></ol></section></div>`;
+}
+
+// ---- the end of a round. The crown, the bolt and the flame pop up big and slam into the empty spots in their tiles, and the tiles turn into Starry Nights. A click skips to the end. See results is what sends the golden line down
+const SLAM = 750, FOLD = 1100, SPARKS = { crown: m => [METAL[m][1], METAL[m][3], METAL[m][2], "#ffd43c"], bolt: m => [METAL[m][1], METAL[m][3], "#fffdf2"], fire: () => ["#e03a2e", "#f58a2a", "#ffd84a", "#fffdf2"] }, GOLDS = ["#c9962e", "#ffd43c", "#fff0b0", "#8a641e"];
+let slamTimers = [], growing = null, slamAt = 0;
+function clearSlams() { slamTimers.forEach(clearTimeout); slamTimers = []; $("slams")?.remove(); document.querySelectorAll("#day .won > *").forEach(e => e.classList.remove("empty")); $("day").querySelector(".won")?.classList.add("starry"); growing?.stop(); }
+function sparkBox() { let box = $("slams"); if (!box) { box = document.createElement("div"); box.id = "slams"; box.setAttribute("aria-hidden", "true"); document.body.appendChild(box); } return box; }
+const cardOf = () => $("day").closest(".tile");
+function slamWins() {
+  clearSlams(); if (calm) return; const tiles = [...document.querySelectorAll("#day .won > *")].map(el => ({ el, ico: el.querySelector(".ico"), kind: el.dataset.k, m: el.dataset.m })).filter(x => x.m); if (!tiles.length) return;
+  slamAt = performance.now(); tiles[0].el.parentNode.classList.remove("starry"); tiles.forEach(x => x.el.classList.add("empty")); const box = sparkBox();
+  const later = (f, ms) => slamTimers.push(setTimeout(() => $("end").classList.contains("hidden") || !tiles[0].el.isConnected ? clearSlams() : f(), ms));
+  later(() => { // the page has to stop sliding first
+    const wait = Math.max(0, slideEnd - performance.now()) + 60, low = tiles[0].el.getBoundingClientRect().bottom + scrollY + 26 - innerHeight; if (low > scrollY) later(() => scrollTo({ top: low, behavior: "smooth" }), Math.max(0, wait - 350));
+    const go = wait + (low > scrollY ? 250 : 0); tiles.forEach((x, k) => later(() => slam(x, box), go + k * SLAM)); later(() => tiles[0].el.parentNode.classList.add("starry"), go + tiles.length * SLAM + 30); later(clearSlams, go + tiles.length * SLAM + 1100);
+  }, 0);
+}
+// The card can stand cut off at any height, with its golden bottom edge drawn there, and that edge can travel. Whatever is under the card moves along with it.
+// The edge is a loose swarm of golden pixels, thick at the bar with only a few strays, that settles into the frame when it lands
+function grow(card, from) {
+  let y = from(), raf = 0, over = false; const line = document.createElement("canvas"), box = sparkBox(), CELL = 4, ROWS = 24, side = Math.min(30, Math.floor(card.getBoundingClientRect().left)), cols = Math.floor((card.offsetWidth + side * 2) / CELL), wave = Array.from({ length: cols }, () => Math.random() * 3 - 1.5); line.className = "goldline"; line.width = cols; line.height = ROWS; line.style.width = `${cols * CELL}px`; line.style.height = `${ROWS * CELL}px`; box.appendChild(line);
+  const swarm = wild => { // about a third of the cells change each time: it fizzes without flashing
+    const x = line.getContext("2d"), rim = side / CELL, all = !line.dataset.on; line.dataset.on = 1;
+    for (let c = 0; c < cols; c++) {
+      wave[c] = Math.max(-1.6, Math.min(1.6, wave[c] + Math.random() * 1.6 - .8)); const out = Math.max(0, rim - c, c - (cols - 1 - rim)), mid = ROWS / 2 + wave[c] * wild;
+      for (let y = 0; y < ROWS; y++) { if (!all && Math.random() > .3) continue; x.clearRect(c, y, 1, 1); const d = Math.abs(y - mid), odds = (d < 3.4 ? .95 : Math.exp(-(d - 3.4) / (.5 + .5 * wild)) * .55) * Math.exp(-out / 2); if (Math.random() < odds) { x.fillStyle = Math.random() < .1 ? "#fffdf2" : GOLDS[Math.floor(Math.random() * 4)]; x.fillRect(c, y, 1, 1); } }
+    }
+  };
+  const place = (v, deep = 6) => { y = v; const cut = card.offsetHeight - v; const r = card.getBoundingClientRect(); line.style.transform = `translate(${r.left + scrollX - side}px, ${r.top + scrollY + v - ROWS * CELL / 2}px)`; card.style.clipPath = `inset(-40px -40px ${cut - deep}px -40px)`; card.style.marginBottom = `${24 - cut}px`; };
+  const fleck = (x, n, wide, drop) => { const r = card.getBoundingClientRect(); for (let k = 0; k < n; k++) { const e = document.createElement("i"), z = 4 + 3 * Math.floor(Math.random() * 3), X = r.left + scrollX + 14 + Math.random() * (r.width - 40), Y = r.top + scrollY + y, dx = (Math.random() - .5) * wide, dy = drop * (.3 + Math.random()); e.style.cssText = `width:${z}px;height:${z}px;background:${GOLDS[Math.floor(Math.random() * 3)]};box-shadow:0 0 0 2px #0b0b1c80`; box.appendChild(e); e.animate([{ transform: `translate(${X}px, ${Y}px)`, opacity: 1 }, { transform: `translate(${X + dx}px, ${Y + dy * .3}px)`, opacity: 1, offset: .4 }, { transform: `translate(${X + dx * 1.3}px, ${Y + dy}px) scale(.4)`, opacity: 0 }], { duration: 500 + Math.random() * 400, easing: "steps(9, end)", fill: "both" }).onfinish = () => e.remove(); } };
+  const stop = () => { if (over) return; over = true; cancelAnimationFrame(raf); line.remove(); card.style.clipPath = card.style.marginBottom = ""; if (growing === me) growing = null; };
+  const me = { stop, run(to, ms, done) {
+    const a = y, t0 = performance.now(), melt = 300; let last = 0;
+    fleck(null, 10, 40, 34); tone(880, .3, "square", .05, 0, 220); tone(220, ms / 1000, "triangle", .04, .2, 660);
+    const step = now => {
+      if (over || !card.isConnected) return stop(); const b = to(), p = Math.max(0, Math.min(1, (now - t0 - melt) / ms)), e = p < .1 ? p * p * 5 : p - .05, v = a + (b - a) * e / .95; place(p < 1 ? v : b);
+      if (now - last > 55) { last = now; const wild = Math.min(1, (now - t0) / melt, (1 - p) * 6); swarm(wild); if (Math.random() < .5) fleck(null, 1, 24, 34); }
+      if (p < 1) return raf = requestAnimationFrame(step); stop(); fleck(null, 10, 40, 30); tone(130, .16, "triangle", .16, 0, 60); tone(1047, .16, "triangle", .07, .03); done?.();
+    }; raf = requestAnimationFrame(step);
+  } }; return me;
+}
+function seeResults() { // opens the rest of the results, or folds them away again
+  const more = $("dayMore"), b = $("seeAll"), card = cardOf(), open = b.getAttribute("aria-expanded") !== "true", was = card.offsetHeight; clearSlams(); b.setAttribute("aria-expanded", String(open)); b.querySelector("span").textContent = open ? "Hide results" : "See results"; b.classList.toggle("up", open);
+  if (calm) return void more.classList.toggle("hidden", !open);
+  if (open) { more.classList.remove("hidden"); growing = grow(card, () => was); scrollBy({ top: b.getBoundingClientRect().top - Math.min(110, innerHeight * .16), behavior: "smooth" }); growing.run(() => card.offsetHeight, Math.max(3200, Math.min(5500, (card.offsetHeight - was) * 3.2)), () => setTimeout(clearSlams, 950)); return; }
+  more.classList.add("hidden"); const small = card.offsetHeight; more.classList.remove("hidden"); growing = grow(card, () => was); growing.run(() => small, FOLD, () => { more.classList.add("hidden"); setTimeout(clearSlams, 950); });
+}
+function slam({ el, ico, kind, m }, box) {
+  const r = ico.getBoundingClientRect(), x1 = r.left + scrollX + r.width / 2, y1 = r.top + scrollY + r.height / 2, x0 = innerWidth / 2 + scrollX, tall = Math.max(130, Math.min(innerWidth * .56, 300, el.getBoundingClientRect().top - 34)), y0 = Math.max(tall / 2 + 20, el.getBoundingClientRect().top - tall / 2 - 12) + scrollY, big = tall / r.height, c = ico.cloneNode(); /* big and above the tiles, so the empty spots stay in view */ box.appendChild(c);
+  const at = (x, y, z, turn = 0) => `translate(${x - r.width / 2}px, ${y - r.height / 2}px) rotate(${turn}deg) scale(${z})`;
+  tone(330, .1, "square", .05, 0, 880);
+  c.animate([{ transform: at(x0, y0, big * .1, -14), opacity: 0 }, { transform: at(x0, y0, big * 1.14, 5), opacity: 1, offset: .15, easing: "ease-out" }, { transform: at(x0, y0, big, 0), offset: .23, easing: "ease-in-out" }, { transform: at(x0, y0 - 8, big * 1.03, 2), offset: .5, easing: "ease-in-out" }, { transform: at(x0, y0 - 26, big * 1.12, -5), offset: .76, easing: "cubic-bezier(.7, 0, 1, .6)" }, { transform: at(x1, y1, 1, 0), opacity: 1 }], { duration: SLAM, fill: "both" }).onfinish = () => {
+    c.remove(); if (!el.isConnected) return; el.classList.remove("empty"); ico.animate([{ transform: "scale(1.5, .55)" }, { transform: "scale(.85, 1.25)" }, { transform: "scale(1.08, .95)" }, { transform: "none" }], { duration: 230 });
+    el.animate([{ transform: "translateY(9px) scale(.95)", filter: "brightness(2.2)" }, { transform: "translateY(-4px) scale(1.03)", filter: "brightness(1.3)", offset: .45 }, { transform: "none", filter: "none" }], { duration: 240 });
+    el.closest(".tile").animate([0, 6, -4, 2, 0].map(y => ({ translate: `0 ${y}px` })), { duration: 200 }); tone(120, .2, "square", .13, 0, 38); tone(70, .24, "triangle", .3, 0, 36); tone({ crown: 1047, bolt: 1319, fire: 1568 }[kind], .22, "triangle", .1, .03);
+    sparks(kind, m, x1, y1, box, 950);
+  };
+}
+function sparks(kind, m, x, y, box, ms) { // gems and glints fly off the crown, streaks off the bolt, embers off the flame
+  const cols = SPARKS[kind](m), n = 36, fly = (e, frames, t) => { box.appendChild(e); e.animate(frames, { duration: t, easing: "cubic-bezier(.15, .7, .5, 1)", fill: "both" }).onfinish = () => e.remove(); };
+  const ring = document.createElement("i"); ring.style.cssText = `width:60px;height:60px;margin:-30px;border:6px solid ${cols[0]}`; fly(ring, [{ transform: `translate(${x}px, ${y}px) rotate(45deg) scale(.5)`, opacity: 1 }, { transform: `translate(${x}px, ${y}px) rotate(45deg) scale(2.6)`, opacity: 0 }], ms * .7);
+  for (let k = 0; k < n; k++) {
+    const e = document.createElement("i"), a = (k + Math.random() * .8) / n * Math.PI * 2, far = 60 + Math.random() * 95, z = 4 + Math.floor(Math.random() * 3) * 3, dx = Math.cos(a) * far, dy = Math.sin(a) * far, up = kind === "fire" ? -70 - Math.random() * 70 : kind === "crown" ? 34 : 0, turn = kind === "bolt" ? a * 180 / Math.PI : 0, w = kind === "bolt" ? z * 3.4 : z;
+    e.style.cssText = `width:${w}px;height:${z}px;margin:${-z / 2}px ${-w / 2}px;background:${cols[k % cols.length]};` + (kind === "crown" && k % 3 === 0 ? `background:none;width:4px;height:4px;box-shadow:0 0 0 2px #fffdf2, 6px 0 ${cols[0]}, -6px 0 ${cols[0]}, 0 6px ${cols[0]}, 0 -6px ${cols[0]};` : "box-shadow:0 0 0 2px #0b0b1c90;");
+    fly(e, [{ transform: `translate(${x + dx * .15}px, ${y + dy * .15}px) rotate(${turn}deg)`, opacity: 1 }, { transform: `translate(${x + dx * .8}px, ${y + dy * .8 + up * .4}px) rotate(${turn}deg)`, opacity: 1, offset: .55 }, { transform: `translate(${x + dx}px, ${y + dy + up}px) rotate(${turn}deg) scale(.3)`, opacity: 0 }], ms * (.7 + Math.random() * .3));
+  }
 }
 
 // ---- the man on the big button
 const MEN = { scream: ["The Scream", "Your host, from Munch's painting"] };
 const manImg = {}; let manNow = LIVE.man; if (!MEN[manNow]) manNow = "scream";
 for (const k in MEN) { manImg[k] = new Image(); manImg[k].src = `men/${k}.png`; }
-function setMan(k) { manNow = MEN[k] ? k : "scream"; $("hDaily").dataset.man = manNow; drawMan.f = -1; }
+function setMan(k) { manNow = MEN[k] ? k : "scream"; $("hMulti").dataset.man = manNow; drawMan.f = -1; }
 function drawMan(t, still) {
   const im = manImg[manNow], c = $("man"); if (!im.complete || !im.naturalWidth || !c.offsetParent) return; const n = im.naturalHeight;
   // the host mostly rests, blinks now and then, and lets out a scream every few seconds

@@ -112,8 +112,30 @@ function drawStage(now) {
     F.fill(0); const n = talk(still, calm ? 99 : t - V.say.at, V.say.line, m === "sad" ? "grey" : m === "gold" ? "gold" : V.level, m === "gold" ? "happy" : m), txt = V.say.line.slice(0, n); blitTo("host", 83); if (txt !== spoken) $("hostText").textContent = spoken = txt;
   }
   if (now - actLast > 110) { actLast = now; perform(t, calm); drawMan(t, calm); }
+  twinkle(now, t);
   const dr = V.drip > 0 && !calm && (V.dripOut < 0 || t - V.dripOut < 1);
   if (dr || dripOn) { F.fill(0); if (dr) drips(t - V.drip, V.dripOut > 0 ? t - V.dripOut : 0); blitTo("drip"); dripOn = dr; if (!dr) V.drip = V.dripOut = -9; }
+}
+
+// the three tiles on the results page are small windows on the Starry Night, each in its own color, dark to light. The painting holds still; only its own pixels twinkle
+const TINTS = { crown: [[8, 20, 74], [32, 78, 180], [150, 196, 250]], bolt: [[34, 10, 70], [104, 44, 176], [214, 170, 255]], fire: [[118, 66, 4], [208, 138, 14], [255, 226, 110]] }, VIEWS = { crown: [150, 14], bolt: [84, 8], fire: [186, 6] };
+let starLast = 0;
+function stillSky(c) { // paints one tile's piece of the sky once and picks which of its pixels twinkle, the lighter ones more often
+  const w = c.width, h = c.height, k = c.dataset.tint, [a, b, z] = TINTS[k], [x0, y0] = VIEWS[k], img = c.getContext("2d").createImageData(w, h), out = new Uint32Array(img.data.buffer), spots = []; sky(40, 0);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = F[(y0 + y) * W + x0 + x], l = ((v & 255) * 77 + (v >> 8 & 255) * 150 + (v >> 16 & 255) * 29) >> 8, p = Math.max(0, Math.min(1, (l - 30) / 190)), low = p < .55, q = low ? p / .55 : (p - .55) / .45, m = (low ? a : b).map((n, i) => Math.round(n + ((low ? b : z)[i] - n) * q));
+    out[y * w + x] = (255 << 24 | m[2] << 16 | m[1] << 8 | m[0]) >>> 0;
+    if (Math.random() < .05 + .3 * p) spots.push({ at: y * w + x, m, to: Math.random() < .75 ? z.map(n => n + (255 - n) * .35) : a, late: Math.random() * 7, pace: 1.2 + Math.random() * 2.2 });
+  }
+  c.still = { img, out, spots };
+}
+function twinkle(now, t) {
+  if (now - starLast < 90 || $("end").classList.contains("hidden")) return; starLast = now;
+  for (const c of document.querySelectorAll("#day .tsky")) {
+    const r = c.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight || calm && c.still) continue; if (!c.still) stillSky(c);
+    const { img, out, spots } = c.still; for (const s of spots) { const o = calm ? 0 : Math.pow(Math.max(0, Math.sin(t * s.pace + s.late)), 2) * .75, [r1, g1, b1] = s.m.map((n, i) => Math.round(n + (s.to[i] - n) * o)); out[s.at] = (255 << 24 | b1 << 16 | g1 << 8 | r1) >>> 0; }
+    c.getContext("2d").putImageData(img, 0, 0);
+  }
 }
 
 // ============ Slide ============
@@ -187,7 +209,7 @@ function award(id) {
   if (P.badges[id] || (G && G.mode === "test")) return; P.badges[id] = true; store.set("badges", P.badges);
   const b = BADGES.find(b => b[0] === id); toast(`${pix(b[1])} New in your trophy case: ${b[2]}`); sfx.fanfare();
 }
-function show(id) { ["home", "case", "game", "end", "mp"].forEach(s => $(s)?.classList.toggle("hidden", s !== id)); document.body.classList.toggle("playing", id === "game" || id === "mp"); document.body.classList.toggle("title", id === "home"); document.body.classList.toggle("athome", id === "home" || id === "case"); }
+function show(id) { if (id !== "end") clearSlams(); ["home", "case", "game", "end", "mp"].forEach(s => $(s)?.classList.toggle("hidden", s !== id)); document.body.classList.toggle("playing", id === "game" || id === "mp"); document.body.classList.toggle("title", id === "home"); document.body.classList.toggle("ended", id === "end"); document.body.classList.toggle("athome", id === "home" || id === "case"); }
 const halfway = () => { const s = store.get("canvas", null); return s && s.n === ROUND && s.day === today() && !(P.daily && P.daily.day === s.day) ? s : null; };
 
 function renderHome() {
@@ -195,7 +217,7 @@ function renderHome() {
   if (G) { G.over = true; cancelAnimationFrame(G.raf); } hush(); if (typeof leaveLobby === "function") leaveLobby();
   const d = today(), played = P.daily && P.daily.day === d, half = halfway();
   $("oneline").innerHTML = `<i>${ROUND}</i> questions. <i>${LIVE.seconds}</i> seconds each. ${CROWN_RULES[0][1] === ROUND ? `All ${ROUND}` : `${CROWN_RULES[0][1]} right`} is a <i>masterpiece.</i>`;
-  $("go").textContent = played ? "See results" : "Paint the way"; $("dailyText").innerHTML = played ? `Next one in <span class="cd"></span>` : half ? `${half.i} of ${ROUND} done, keep going` : "Today's challenge"; setMan(manNow);
+  $("go").textContent = played ? "See results" : "Today's challenge"; $("dailyText").innerHTML = played ? `<span class="cd"></span>` : half ? `${half.i}/${ROUND}` : ""; setMan(manNow);
   $("rFire").innerHTML = `<span class="${P.streak ? "" : "none"}">${icon("fire", P.streak ? "g" : "", 24)}<b>${P.streak}</b></span>`; $("rCrown").innerHTML = tally(WON.crowns); const pace = paceNow(), pm = boltFor(pace); $("rBolt").innerHTML = `<span class="${pace == null ? "none" : ""}">${icon("bolt", pm, 24, pm ? METAL[pm][0] : "")}<b>${pace == null ? "--" : pace.toFixed(1) + "s"}</b></span>`;
   $("caseIcon").innerHTML = icon("crown", "g", 28); $("caseCount").textContent = `${BADGES.filter(b => P.badges[b[0]]).length}/${BADGES.length}`;
   if (V.drip > 0) V.dripOut = V.t; setSky(0); if (PAN.away) slideSky(-1); hideBanner(); say(line(played ? "played" : half ? "resume" : "welcome")); if (typeof hangPainting === "function") hangPainting(); show("home"); tickClock();
@@ -307,7 +329,7 @@ $("nextBtn").onclick = () => { if (!G.locked || G.over) return; (G.fixed ? G.i +
 
 function finish() {
   if (typeof track === "function") setTimeout(track, 0, "end", G); G.over = true; const daily = G.mode === "daily", test = G.mode === "test", d = today(), lv = skyFor(G.correct), sky = `${SKY_EMOJI[lv]} ${LEVELS[lv].name} sky`;
-  const xpGain = test ? 0 : G.fixed ? G.correct * 20 + 25 : Math.round(G.score / 10), before = levelInfo(P.xp); P.xp += xpGain; store.set("xp", P.xp); const after = levelInfo(P.xp); let newBest = false; award("first");
+  const xpGain = test ? 0 : G.fixed ? G.correct * 20 + 25 : Math.round(G.score / 10), before = levelInfo(P.xp); P.xp += xpGain; store.set("xp", P.xp); const after = levelInfo(P.xp); let newBest = false; if (G.fixed && !calm) toastAt = Math.max(toastAt, Date.now() + SLIDE + SLAM * 3 + 600); award("first");
   if (daily) {
     if (P.lastDay !== d) { P.streak = d - P.lastDay === 1 ? P.streak + 1 : 1; P.lastDay = d; store.set("streak", P.streak); store.set("lastDay", d); winDay(G.correct, avg(G.times), P.streak, G.times); }
     if (G.score > P.best) { newBest = P.best > 0; P.best = G.score; store.set("best120", P.best); } P.daily = { n: ROUND, day: d, score: G.score, grid: G.grid.join(""), correct: G.correct, times: G.times, streak: P.streak }; store.set("daily", P.daily);
@@ -323,19 +345,22 @@ function finish() {
   $("newBest").textContent = newBest ? "Your best ever!" : ""; $("skyEnd").textContent = `You painted a ${LEVELS[lv].name.toLowerCase()} sky`; $("grid").textContent = G.grid.slice(0, 60).join("");
   $("endLine").textContent = `${G.correct} of ${G.grid.length} right, ${G.maxCombo} in a row at best${daily ? `, ${P.streak}-day streak` : test ? "" : `, your record is ${P.endless}`}`;
   if (after.l > before.l) { toast(`${pix("🎨")} You are now a ${title(after.l)}!`); sfx.fanfare(); }
-  recap(G.log); endButtons(daily ? "daily" : G.mode, G); 
+  recap(G.log); endButtons(daily ? "daily" : G.mode, G); if (G.fixed) slamWins();
 }
-function recap(log) { $("recap").closest(".tile").classList.toggle("hidden", !log.length); $("recap").innerHTML = log.map(x => `<li class="${x.ok ? "" : "no"}">${esc(x.q)} <b>${esc(x.a)}</b>${x.g && !x.ok ? `<br><span class="muted">You said: ${esc(x.g)}</span>` : ""}</li>`).join(""); }
+function recap(log) { // after a daily the answers go inside the results card; after an unlimited run they have a card of their own
+  const inside = !$("day").classList.contains("hidden") && $("dayRecap"), own = $("recap").closest(".tile"), html = log.map(x => `<li class="${x.ok ? "" : "no"}">${esc(x.q)} <b>${esc(x.a)}</b>${x.g && !x.ok ? `<br><span class="muted">You said: ${esc(x.g)}</span>` : ""}</li>`).join("");
+  own.classList.toggle("hidden", !!inside || !log.length); (inside || $("recap")).innerHTML = html; if (inside) $("dayAns").classList.toggle("hidden", !log.length);
+}
 function endButtons(mode, r) {
   const daily = mode === "daily", test = mode === "test", d = today();
-  $("endBtns").innerHTML = test ? `<button class="btn" id="eAgain">Another test round</button><button class="btn quiet" id="eDev">Back to the dev panel</button>` : `<button class="btn gild" id="eShare"><canvas class="spr" data-act="brush"></canvas>Share</button>${daily ? "" : `<button class="btn" id="eEndless">Go again</button>`}<button class="btn quiet" id="eHome">Home</button>`;
-  hang($("endBtns")); $("nextLine").classList.toggle("hidden", !daily); tickClock();
+  $("endBtns").innerHTML = test ? `<button class="btn" id="eAgain">Another test round</button><button class="btn quiet" id="eDev">Back to the dev panel</button>` : `${daily ? "" : `<button class="btn" id="eEndless">Go again</button>`}${daily ? "" : `<button class="btn quiet" id="eHome">Home</button>`}`;
+  const slot = daily && $("shareAt") || $("shareTop"); for (const s of [$("shareTop"), $("shareAt")]) if (s) s.innerHTML = ""; slot.innerHTML = test ? "" : `<button class="btn gild" id="eShare"><canvas class="spr" data-act="brush"></canvas><span>Share</span></button>${daily ? `<button class="btn" id="eHome"><span>Home</span></button>` : ""}`; hang(slot); hang($("endBtns")); $("nextLine").classList.toggle("hidden", !daily); tickClock();
   if (test) { $("eAgain").onclick = () => start("test", C); $("eDev").onclick = openDev; return; }
   if (!daily) $("eEndless").onclick = () => slide(() => start("endless")); $("eHome").onclick = renderHome;
   $("eShare").onclick = async () => {
     const url = location.href.split("#")[0], secs = daily && avg(r.times || []), crown = daily && crownFor(r.correct);
     const text = daily ? `Stroke of Genius #${d}\n${[...(Array.isArray(r.grid) ? r.grid.join("") : r.grid)].map((c, i) => c + (i % 4 === 3 && i < ROUND - 1 ? "\n" : "")).join("")}\n${r.correct * POINTS}/${ROUND * POINTS} points${secs ? `, ${secs.toFixed(1)}s a question` : ""}${crown ? `\n👑 ${METAL[crown][0]}${crown === "m" ? "" : " crown"}` : ""}${P.streak ? `${crown ? ", " : "\n"}🔥 ${P.streak} day streak` : ""}\n${url}` : `Stroke of Genius, unlimited: ${r.correct} right, ${r.score} points. Beat that.\n${url}`;
-    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); $("eShare").textContent = "Copied! Go brag."; } } catch {}
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); $("eShare").querySelector("span").textContent = "Copied! Go brag."; } } catch {}
   };
 }
 // today's results again, after it has been played
