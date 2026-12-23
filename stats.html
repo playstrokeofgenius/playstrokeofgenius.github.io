@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.png">
+<title>Statistics: Stroke of Genius</title>
+<style>
+  @font-face { font-family: Shot; src: url(fonts/vt323.woff2) format("woff2"); }
+  :root { --ink: #0b0b1c; --cream: #fbf4dc; --muted: #c8cfe6; --gold: #ffd43c; --gilt: #c9962e; }
+  * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; } html { background: #0b1530; } b, h1, h2 { font-weight: 700; }
+  body { font: 400 18px/1.4 Shot, ui-monospace, monospace; color: var(--cream); min-height: 100vh; } .btn { font: inherit; font-weight: 700; color: var(--cream); border: 0; cursor: pointer; }
+</style>
+</head>
+<body>
+<script src="base.js?v=67861eaa"></script>
+<script src="config.js?v=b90e6209"></script>
+<script src="questions.js?v=e6c9bb5e"></script>
+<script src="picks.js?v=e02e1185"></script>
+<script src="engine.js?v=4c5defc9"></script>
+<script>
+  const PRIVATE_STATS = window.PRIVATE_STATS = true, today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4 - Date.UTC(2026, 10, 19)) / 864e5) + 1;
+  const FIREBASE = { apiKey: "AIzaSyDnYQ4xMB_rmKZPrrJ3QuSUK2qq0VvR-eY", authDomain: "stroke-of-genius-8d594.firebaseapp.com", projectId: "stroke-of-genius-8d594" }; // public by design: the lock is the database's rules
+</script>
+<script src="signin.js?v=cb895fdf"></script>
+<script src="stats.js?v=fe4f5278"></script>
+<script src="stats-live.js?v=63d0061d"></script>
+</body>
+</html>
