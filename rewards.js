@@ -162,7 +162,7 @@ function sparks(kind, m, x, y, box, ms) { // gems and glints fly off the crown, 
 const MEN = { scream: ["The Scream", "Your host, from Munch's painting"] };
 const manImg = {}; let manNow = LIVE.man; if (!MEN[manNow]) manNow = "scream";
 for (const k in MEN) { manImg[k] = new Image(); manImg[k].src = `men/${k}.png`; }
-function setMan(k) { manNow = MEN[k] ? k : "scream"; $("hMulti").dataset.man = manNow; drawMan.f = -1; }
+function setMan(k) { manNow = MEN[k] ? k : "scream"; drawMan.f = -1; }
 function drawMan(t, still) {
   const im = manImg[manNow], c = $("man"); if (!im.complete || !im.naturalWidth || !c.offsetParent) return; const n = im.naturalHeight;
   // the host mostly rests, blinks now and then, and lets out a scream every few seconds

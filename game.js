@@ -217,7 +217,8 @@ function renderHome() {
   if (G) { G.over = true; cancelAnimationFrame(G.raf); } hush(); if (typeof leaveLobby === "function") leaveLobby();
   const d = today(), played = P.daily && P.daily.day === d, half = halfway();
   $("oneline").innerHTML = `<i>${ROUND}</i> questions. <i>${LIVE.seconds}</i> seconds each. ${CROWN_RULES[0][1] === ROUND ? `All ${ROUND}` : `${CROWN_RULES[0][1]} right`} is a <i>masterpiece.</i>`;
-  $("go").textContent = played ? "See results" : "Today's challenge"; $("dailyText").innerHTML = played ? `<span class="cd"></span>` : half ? `${half.i}/${ROUND}` : ""; setMan(manNow);
+  const big = LIVE.lead === "daily"; $("go").textContent = played ? "See results" : big ? "Paint the way" : "Today's challenge";
+  $("dailyText").innerHTML = played ? `${big ? "Next one in " : ""}<span class="cd"></span>` : half ? big ? `${half.i} of ${ROUND} done, keep going` : `${half.i}/${ROUND}` : big ? "Today's challenge" : ""; setMan(manNow);
   $("rFire").innerHTML = `<span class="${P.streak ? "" : "none"}">${icon("fire", P.streak ? "g" : "", 24)}<b>${P.streak}</b></span>`; $("rCrown").innerHTML = tally(WON.crowns); const pace = paceNow(), pm = boltFor(pace); $("rBolt").innerHTML = `<span class="${pace == null ? "none" : ""}">${icon("bolt", pm, 24, pm ? METAL[pm][0] : "")}<b>${pace == null ? "--" : pace.toFixed(1) + "s"}</b></span>`;
   $("caseIcon").innerHTML = icon("crown", "g", 28); $("caseCount").textContent = `${BADGES.filter(b => P.badges[b[0]]).length}/${BADGES.length}`;
   if (V.drip > 0) V.dripOut = V.t; setSky(0); if (PAN.away) slideSky(-1); hideBanner(); say(line(played ? "played" : half ? "resume" : "welcome")); if (typeof hangPainting === "function") hangPainting(); show("home"); tickClock();
@@ -231,6 +232,12 @@ function renderCase() {
   $("lvlName").textContent = `Rank ${li.l}: ${title(li.l)}`; $("lvlXp").textContent = `${li.into} / ${li.need} paint`; requestAnimationFrame(() => $("xpFill").style.width = li.into / li.need * 100 + "%");
   $("badges").innerHTML = BADGES.map(([id, e, n]) => `<div class="badge ${P.badges[id] ? "got" : ""}">${pix(e)}${n}</div>`).join(""); $("badgeCount").textContent = `${BADGES.filter(b => P.badges[b[0]]).length} of ${BADGES.length} found`; show("case"); scrollTo(0, 0);
 }
+// The three ways to play. "lead" in config.js picks the big tile with the man on it: "daily" (then Unlimited, Multiplayer) or "multi" (then Today's challenge, Unlimited)
+$("modes").innerHTML = (() => {
+  const lead = (id, kind, words) => `<button class="lead m-${kind}" id="${id}"><canvas id="man" width="72" height="72" aria-hidden="true"></canvas><span class="say">${words}</span></button>`, slim = (id, kind, words) => `<button class="btn slim m-${kind}" id="${id}">${words}</button>`;
+  const daily = `<b id="go"></b><small id="dailyText"></small>`, free = `<button class="btn" id="hEndless">Unlimited mode</button>`;
+  return LIVE.lead === "multi" ? lead("hMulti", "multi", "<b>Multiplayer</b><small>Play with friends</small>") + slim("hDaily", "daily", daily) + free : lead("hDaily", "daily", daily) + free + slim("hMulti", "multi", "<b>Multiplayer</b>");
+})();
 $("hDaily").onclick = () => P.daily && P.daily.day === today() ? showToday() : slide(() => start("daily"));
 $("hEndless").onclick = () => slide(() => start("endless")); $("logo").onclick = $("caseBack").onclick = $("caseTop").onclick = renderHome; $("hCase").onclick = renderCase;
 

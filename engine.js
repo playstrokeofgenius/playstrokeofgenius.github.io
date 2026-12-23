@@ -59,6 +59,7 @@ function cleanConfig(c = {}) {
   const o = {
     mix: base.mix.map((v, i) => num(c.mix?.[i], 0, 100, v)), order: ["shuffle", "waves"].includes(c.order) ? c.order : "ramp",
     seconds: num(c.seconds, 5, 60, 15), perColor: Math.min(5, Math.max(1, Math.round((+c.perColor || 2.4) * 10) / 10)), lives: num(c.lives, 1, 5, 3), golden: num(c.golden, 0, 50, 12), sky: num(c.sky, 0, 6, 1),
+    lead: c.lead === "multi" ? "multi" : "daily", // which mode has the big tile on the title page
     man: ["goya", "cigar"].includes(c.man) ? c.man : "scream",
     ...Object.fromEntries(["right", "wrong", "tick", "time", "move"].map(k => [k, /^[a-z]+$/.test(c[k] || "") ? c[k] : ""])), // sound cues, see sounds.js
     logo: /^[a-zA-Z]+$/.test(c.logo || "") ? c.logo : "sixF",
@@ -126,16 +127,34 @@ function makeRound(cfg, r, avoid = new Set(), p = pools(cfg), step = 0, n = ROUN
 // everyone gets the same daily, and nothing repeats within two weeks. Days are drawn from the whole bank first, and only then
 // are single questions swapped (turned off, or needed for a day chosen by hand), so one change never reshuffles everything.
 const GAP = 13;
-// Day 34 went live with 15 questions and changed to 12 new ones the same afternoon. The first 15 count as used too, so nobody sees them again too soon.
-const FIRST_34 = ["1hmzir6", "531rst", "xfdckz", "jekrcz", "s398r7", "tr5mjg", "1vly3pk", "32k6bl", "12carit", "13lfc1j", "139jkqi", "14q99yu", "1moug0x", "i7rsik", "10c0ky2"];
+// Some days changed after they went live. The questions they started with count as used too, so nobody sees them again too soon.
+const REPLACED = { 34: ["1hmzir6", "531rst", "xfdckz", "jekrcz", "s398r7", "tr5mjg", "1vly3pk", "32k6bl", "12carit", "13lfc1j", "139jkqi", "14q99yu", "1moug0x", "i7rsik", "10c0ky2"], 35: ["vqbgq2", "tu076p", "19l4d1n", "alsir8", "12wrtwy", "7wicg1", "hjmqra", "1qfzm5a", "ls3t1l", "12zxq2d", "ferajj", "ggniz3",
+  "otswjj", "1c8xufi", "103sl9n", "13ehscr", "1x6nxw0", "ctvmw0", "1bxac2p", "1f9vkcp", "7pobqi", "u1pkw", "16i1gmb", "yvbp1k", "ig2swy", "wo7eb2", "zfqird"] /* the second line: turned down while choosing day 35, so they wait two weeks too */ };
 const BY_HAND = new Set(["1kp4yr9"]); // written for one hand-set day. Never drawn for another daily, so adding it moves no other day
+// ---- the set formula, from this day on. Every daily asks the 12 categories in this order. What changes is how hard each one is:
+// one day has easy sports and hard science, another the reverse. The whole day still holds the number of easy, medium, hard and brutal questions that WAVES gives that weekday
+const SET_FROM = 35, ORDER = [["geo"], ["fod"], ["scr"], ["sci"], ["spo"], ["wrd"], ["ani"], ["mus"], ["his"], ["brd", "gam"], ["hom"], ["art"]]; // two in one slot take turns
+// levels picked by hand, by date and category: { "2026-12-25": { spo: 5, sci: 2 } }. The rest of that day is still filled in by itself
+const LEVEL_PLAN = {};
+// the level of each slot on one day. Whichever categories have waited longest for a level come first, with a little chance mixed in, so each gets its turn at all four
+function levelsFor(d, step, past) {
+  const plan = LEVEL_PLAN[dateOf(d)] || {}, out = ORDER.map(cs => cs.map(c => plan[c]).find(Boolean) || 0), left = [...WAVES[step]]; for (const l of out) if (l) { const i = left.indexOf(l); left.splice(i >= 0 ? i : left.indexOf(3) >= 0 ? left.indexOf(3) : 0, 1); }
+  const since = (i, l) => { let n = 0; for (let k = past.length - 1; k >= 0 && past[k][i] !== l; k--) n++; return n; }, luck = (i, l) => parseInt(qid(`${d}:${i}:${l}`), 36) % 1000 / 1000;
+  for (const l of [5, 2, 4]) for (let k = left.filter(x => x === l).length; k > 0; k--) {
+    const open = out.map((v, i) => i).filter(i => !out[i]), kind = open.filter(i => l !== 5 || i > 0 && out[i - 1] !== 5 && out[i + 1] !== 5), from = kind.length ? kind : open; // never brutal first, or twice in a row
+    const wait = i => since(i, l) * (l === 5 ? 1 : 1.4) + luck(i, l) * 2.5 - (past.length && past.at(-1)[i] === l ? 9 : 0); out[from.reduce((a, b) => wait(b) > wait(a) ? b : a)] = l;
+  }
+  return out.map(l => l || 3);
+}
 function dailyRounds(cfg, last, seeded, auto = 0) { // auto: a day to draw as if nobody had chosen it
-  const drop = p => { for (const c in p) p[c] = p[c].map(l => l.filter(q => !BY_HAND.has(q.id))); return p; }, all = drop(pools(cfg, true)), good = Object.values(drop(pools(cfg))), drawn = [], out = [];
+  const drop = p => { for (const c in p) p[c] = p[c].map(l => l.filter(q => !BY_HAND.has(q.id))); return p; }, all = drop(pools(cfg, true)), good = Object.values(drop(pools(cfg))), drawn = [], out = [], past = [], seen = new Map(Object.entries(REPLACED).flatMap(([k, ids]) => ids.map(id => [id, +k]))), lists = drop(pools(cfg));
   const chosen = d => d !== auto && PICKS.days[d] ? PICKS.days[d].filter(id => BYID.has(id) && !PICKS.off.has(id)) : null;
   for (let d = 1; d <= last; d++) {
     const step = cfg.order === "waves" ? stepOf(d) : 0, size = sizeOf(d);
-    const r = seeded(d * 7919); for (let i = 0; i < 5; i++) r(); const raw = makeRound(cfg, r, new Set(drawn.slice(-GAP).flat()), all, step, size); drawn.push(raw.map(q => q.id));
-    const mine = chosen(d), taken = new Set(out.slice(-GAP).flat().map(q => q.id)); for (let k = d - GAP; k <= d + GAP; k++) if (k !== d) (chosen(k) || []).forEach(id => taken.add(id)); if (d > 34 && d <= 34 + GAP) FIRST_34.forEach(id => taken.add(id));
+    const set = d >= SET_FROM && cfg.order === "waves"; let raw;
+    if (set) { const l = levelsFor(d, step, past); raw = ORDER.map((cs, i) => ({ cat: cs[(d + 1) % cs.length], d: l[i] })); }
+    else { const r = seeded(d * 7919); for (let i = 0; i < 5; i++) r(); raw = makeRound(cfg, r, new Set(drawn.slice(-GAP).flat()), all, step, size); drawn.push(raw.map(q => q.id)); }
+    const mine = chosen(d), taken = new Set(out.slice(-GAP).flat().map(q => q.id)); for (let k = d - GAP; k <= d + GAP; k++) if (k !== d) (chosen(k) || []).forEach(id => taken.add(id)); for (const k in REPLACED) if (d >= +k && d <= +k + GAP && d > 34) REPLACED[k].forEach(id => taken.add(id));
     const used = new Set(mine || []), said = new Set((mine || []).map(id => BYID.get(id).show.toLowerCase())); // said: answers already in this round, so no two questions share one
     const fits = q => { const a = (BYID.get(q.id) || q).show.toLowerCase(); return said.has(a) ? false : !!said.add(a); };
     const spare = (q, slot) => { // the same stand-in every time, from the same category and difficulty when there is one
@@ -144,8 +163,11 @@ function dailyRounds(cfg, last, seeded, auto = 0) { // auto: a day to draw as if
     };
     let round;
     if (mine) { round = mine.slice(0, size).map(id => ({ ...BYID.get(id) })); for (let i = 0; round.length < size; i++) { const q = spare(raw[round.length], i); used.add(q.id); fits(q); round.push(q); } }
+    else if (set) round = raw.map((want, i) => { // the question in this category and level that has been away longest. Each day has its own draw among equals, so a new question in the bank barely moves the others
+      let best = null, bs; for (const l of [want.d, want.d - 1, want.d + 1]) { for (const q of lists[want.cat]?.[l] || []) { if (taken.has(q.id) || used.has(q.id) || said.has(q.show.toLowerCase())) continue; const s = [seen.get(q.id) || 0, qid(q.id + ":" + d)]; if (!best || s[0] < bs[0] || s[0] === bs[0] && s[1] < bs[1]) { best = q; bs = s; } } if (best) break; }
+      const q = best || spare(want, i); used.add(q.id); fits(q); return { ...q }; });
     else { const keep = raw.map(q => PICKS.off.has(q.id) || taken.has(q.id) || !fits(q) ? null : q); keep.forEach(q => q && used.add(q.id)); round = keep.map((q, i) => { if (q) return { ...q, d: cfg.tweaks[q.id] ?? BYID.get(q.id).d }; const x = spare(raw[i], i); used.add(x.id); fits(x); return x; }); round = inOrder(cfg, round, step); }
-    out.push(round);
+    if (set) past.push(round.map(q => q.d)); out.push(round); round.forEach(q => seen.set(q.id, d));
   }
   return out;
 }

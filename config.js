@@ -9,6 +9,7 @@ const CONFIG = {
   "font": "vt323",
   "logo": "sixBig",
   "man": "scream",
+  "lead": "daily",
   "sky": 1,
   "right": "classic",
   "wrong": "classic",

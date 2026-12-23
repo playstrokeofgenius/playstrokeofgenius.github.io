@@ -52,6 +52,20 @@ const PICKED = {
    "hh8xhz",
    "14hyewe",
    "mznfh8"
+  ],
+  "2026-12-23": [
+   "vvy88i",
+   "132y2n7",
+   "s5adwd",
+   "vm7xx1",
+   "1qmfoky",
+   "1u5o8hf",
+   "1s8lqvn",
+   "onpw0v",
+   "kjya65",
+   "1g85zcp",
+   "1kcd9ha",
+   "1gjvrra"
   ]
  }
 };
