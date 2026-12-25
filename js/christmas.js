@@ -5,18 +5,19 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #logo { position: relative; } #logo .glow { position: absolute; max-width: none; image-rendering: pixelated; pointer-events: none; } #logo .glow.f { left: -5%; top: -11.245%; width: 110%; height: 122.892%; } #logo .glow.l { left: -4.1667%; top: -37.333%; width: 108.333%; height: 176%; }
   #logo .glow.b { animation: twinkle 1.8s steps(1) infinite; } @keyframes twinkle { 0% { opacity: 0; } 50% { opacity: 1; } } #logo .glow.a { animation: twinkle 1.8s steps(1) infinite reverse; } @media (prefers-reduced-motion: reduce) { #logo .glow { animation: none !important; } #logo .glow.b { opacity: 0; } }
   #logo .glow.l, .playing #logo .glow.f { display: none; } .playing #logo .glow.l { display: block; } header { padding: 12px 0 20px; } .title header { padding-bottom: 10px; } .playing header { padding-bottom: 10px; } .playing :is(#game, #mp, #free) { margin-top: 17px; } .title #logo .full { max-width: min(calc(100vw - 46px), 540px); } #logo .full { max-width: min(80vw, 440px); } .playing #logo .line { width: min(calc(100vw - 84px), 390px); } .oneline { margin-bottom: 49px; } .ended .hostbox { margin-top: 48px; } @media (min-width: 560px) { .ended .hostbox { margin-top: 72px; } } @media (min-width: 560px) { .oneline { margin-bottom: 60px; } }
-  .hat { position: absolute; aspect-ratio: 88 / 47; background: url(images/men/hat.png) 0 0 / 400% 100% no-repeat; image-rendering: pixelated; pointer-events: none; z-index: 3; } .lead .hat { left: 8px; bottom: 81.944%; height: 77.028%; } .hostbox .hat { left: 3.906%; top: -32.468%; width: 34.375%; }
+  .hat { position: absolute; aspect-ratio: 88 / 47; background: url(images/men/hat.png) 0 0 / 400% 100% no-repeat; image-rendering: pixelated; pointer-events: none; z-index: 3; } .lead .hat { left: 8px; bottom: 81.944%; height: 77.028%; } .call .hat { left: 0; top: -34.722%; width: 122.222%; } .hostbox .hat { left: 3.906%; top: -32.468%; width: 34.375%; }
   .snowy { position: relative; } canvas.snow { position: absolute !important; pointer-events: none; image-rendering: pixelated; z-index: 2; max-width: none; margin: 0 !important; }
 </style>`);
 $("logo").insertAdjacentHTML("beforeend", ["full", "line"].flatMap(n => ["a", "b"].map(k => `<img class="glow ${n[0]} ${k}" src="images/logos/lights-${n}-${k}.png" alt="">`)).join(""));
 
 // ---- the hat follows his head, on the big button and on the results page. images/men/hat.png has four poses: 0 at rest, 1 jumping as he starts to scream, 2 and 3 the end whipping about while he screams
-const hatTag = '<i class="hat" aria-hidden="true"></i>', hatPose = (el, k, move) => { el.style.backgroundPositionX = `${k * 100 / 3}%`; el.style.transform = move; };
+const HAT_POSE = [0, 0, 1, 1, 2, 2, 3], hatTag = '<i class="hat" aria-hidden="true"></i>', hatPose = (el, k, move) => { el.style.backgroundPositionX = `${k * 100 / 3}%`; el.style.transform = move; };
 document.querySelector(".hostbox").insertAdjacentHTML("beforeend", hatTag);
 (function hatStep() {
   const m = document.querySelector(".lead .hat"), h = document.querySelector(".hostbox .hat"), f = drawMan.f;
-  if (m) hatPose(m, [0, 0, 1, 1, 2, 2, 3][f] || 0, `translateX(${f === 4 ? 1.136 : f === 6 ? -1.136 : 0}%)`); // f is which picture of him is showing
+  if (m) hatPose(m, HAT_POSE[f] || 0, `translateX(${f === 4 ? 1.136 : f === 6 ? -1.136 : 0}%)`); // f is which picture of him is showing
   if (host.at && h.offsetParent) { const [x, y, mouth] = host.at; hatPose(h, mouth === 8 ? 2 + Math.floor(performance.now() / 217) % 2 : y < 82 ? 1 : 0, `translate(${(x - 10) / .88}%, ${(y - 83) / .47}%)`); }
+  const call = document.querySelector("#caller .hat"); if (call) hatPose(call, HAT_POSE[caller.f], "");
   requestAnimationFrame(hatStep);
 })();
 
@@ -43,6 +44,7 @@ function snowDraw(c, el, out, tall, low, seed) {
 const snowWatch = new ResizeObserver(all => all.forEach(({ target: el }) => { const c = [...el.children].find(x => x.matches("canvas.snow")); if (c && el.offsetWidth) snowDraw(c, el, ...c.how); }));
 function snowfall() {
   const lead = document.querySelector(".lead"); if (lead && !lead.querySelector(".hat")) lead.insertAdjacentHTML("beforeend", hatTag);
+  const call = $("caller"); if (call && !call.firstChild) call.innerHTML = hatTag;
   SNOW.forEach(([sel, out, tall, low], g) => document.querySelectorAll(sel).forEach((el, i) => {
     if (!el.offsetWidth || [...el.children].some(x => x.matches("canvas.snow"))) return; if (getComputedStyle(el).position === "static") el.classList.add("snowy");
     const c = document.createElement("canvas"); c.className = "snow"; c.setAttribute("aria-hidden", "true"); c.how = [out, tall, low, `${g}:${el.id || i}`]; el.append(c); snowDraw(c, el, ...c.how); snowWatch.unobserve(el); snowWatch.observe(el);

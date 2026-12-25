@@ -68,7 +68,7 @@ async function boardSend() { // sends what changed since last time. Whatever fai
   for (const p of Object.keys(BD.sent)) if (p.startsWith("daily/") && +p.slice(6) < today() - 7 || p.startsWith("weekly/") && +p.slice(7) < boardWeek() - 1) delete BD.sent[p]; // old boards are done with
   store.set("lb-sent", BD.sent); BD.sending = false; return ok;
 }
-function boardPlayed(g) { if (g.mode === "daily") boardDays(); boardSend().then(() => boardPlace("day")).then(boardBadge).catch(() => {}); }
+function boardPlayed(g) { if (g.mode === "daily") { boardDays(); boardInviteSoon(); } boardSend().then(() => boardPlace("day")).then(boardBadge).catch(() => {}); }
 
 // ---- reading a board
 async function boardRead(id) {
@@ -95,6 +95,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #boardNote { text-align: center; color: var(--muted); font-size: 16px; line-height: 1.25; margin: 14px 0 0; } #boardWait { text-align: center; padding: 46px 10px; font-size: 21px; line-height: 1.3; } #boardWait .btn { margin-top: 16px; }
   .bme { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; } .bme .who { --k: 1.5; } .bme b { display: block; font-size: 23px; line-height: 1.1; overflow-wrap: anywhere; } .bme small { font-size: 16px; color: var(--muted); line-height: 1.2; display: block; } #board .bme .btn { width: auto; min-height: 48px; font-size: 20px; padding: 4px 16px; background: #8a1e34; }
   #prize .bform { text-align: left; } #prize .bform label { display: block; font-size: 18px; margin: 14px 0 6px; } #prize .bform input { width: calc(100% - 6px); margin: 3px; font: 700 26px/1.1 Shot, ui-monospace, monospace; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); outline: 3px solid var(--cream); min-height: 54px; padding: 6px 12px; border-radius: 0; } #prize .bform input:focus { outline-color: var(--gold); } #prize .bform p { font-size: 16px; line-height: 1.25; margin: 6px 0 0; } #boardErr { color: var(--gold); min-height: 1.3em; }
+  .call { display: flex; align-items: center; gap: 26px; margin: 22px 4px 14px; } #caller { position: relative; flex: none; width: 108px; height: 108px; background: url(images/men/scream.png) 0 0 / 800% 100% no-repeat; image-rendering: pixelated; } #prize #callSays { position: relative; flex: 1; margin: 0; padding: 12px; background: var(--cream); color: var(--ink); border: 3px solid var(--ink); font-size: 22px; line-height: 1.1; text-shadow: none; } #callSays::before { content: ""; position: absolute; left: -12px; top: 50%; width: 9px; height: 9px; background: var(--cream); box-shadow: 0 0 0 3px var(--ink); clip-path: inset(-3px 0 -3px -3px); } #prize .bform .center { text-align: center; } #prize :is(#boardJoin, #callSee) { background: #2b8446; } #prize :is(.call ~ form #boardJoin, #callSee) { border: 3px solid var(--ink); outline: 3px solid var(--cream); margin: 3px 3px 14px; width: calc(100% - 6px); } #prize .bform h2 { text-align: center; } #callName { margin-top: 13px !important; } .call ~ form #boardErr { margin: 2px 0 4px !important; } @media (max-width: 350px) { .call { gap: 22px; margin: 16px 0 10px; } #caller { width: 84px; height: 84px; } #prize #callSays { font-size: 18px; padding: 8px; } }
   .bcast { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .bcast button { padding: 4px 0 2px; background: #0b0b1c66; border: 2px solid var(--ink); outline: 2px solid transparent; cursor: pointer; display: grid; place-items: center; min-height: 48px; } .bcast button[aria-pressed=true] { background: #7a5414; outline-color: var(--gold); } .bcast .who { --k: 1; animation: none; } #boardJoin { background: #2b8446; margin-top: 12px; } #boardQuit { font: inherit; font-size: 16px; color: var(--muted); background: none; border: 0; text-decoration: underline; cursor: pointer; min-height: 44px; width: 100%; }
 </style>`);
 const podIcon = `<svg class="podicon" viewBox="0 0 14 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0b0b1c" d="M4 0h6v4h4v7H0V3h4z"/><path fill="#ffd43c" d="M5 1h4v9H5z"/><path fill="#dfe3ec" d="M1 4h3v6H1z"/><path fill="#eb9a5c" d="M10 6h3v4h-3z"/><path fill="#8a4c08" d="M6 3h1V2h1v5H7V4H6z"/></svg>`;
@@ -116,6 +117,7 @@ async function boardShow(id = BD.tab) {
   $("boardBody").innerHTML = `<div class="podium">${rows.slice(0, 3).map((x, i) => `<div class="p${i + 1} ${x.me ? "me" : ""}">${i ? "" : icon("crown", "g", 34)}${who(x.c, i ? "idle" : "cheer")}<div class="step"><b>${esc(x.n)}</b><strong>${val(x)[0]}</strong><small>${val(x)[1]}</small></div></div>`).join("")}</div><ol class="brows">${rows.slice(3).map(li).join("")}${own && !rows.some(x => x.me) ? `<li class="gap" aria-hidden="true">...</li>${li(own)}` : ""}</ol>`;
   $("boardNote").textContent = `${size > 1 ? `${size.toLocaleString("en-US")} players${own && (size - own.rank) / size >= .2 ? `, and you're ahead of ${Math.floor((size - own.rank) / size * 100)}% of them` : ""}. ` : ""}${id === "ratio" && !own && done ? `You've answered ${boardNum(done)} so far. ` : ""}${b.tie}`;
 }
+async function boardEnter(n, c) { const was = BD.me; BD.me = { n, c }; if (!await boardSend()) { BD.me = was; return false; } store.set("lb-me", BD.me); BD.seen = {}; sfx.fanfare(); return true; }
 function boardForm() {
   let c = BD.me ? BD.me.c : store.get("mp-who", -1); if (!(c >= 0 && c < 18)) c = Math.floor(Math.random() * 18);
   prize(`<h2>${BD.me ? "Change your name" : "Join the leaderboard"}</h2><form class="bform" autocomplete="off"><label for="boardName">Nickname</label><input id="boardName" maxlength="14" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${esc(BD.me ? BD.me.n : store.get("mp-name", ""))}"><p class="muted">Everyone can see it, so skip your full name.</p><label id="boardPick">Character</label><div class="bcast" role="group" aria-labelledby="boardPick">${CAST.map(([name], i) => `<button type="button" data-c="${i}" aria-label="${esc(name)}">${who(i)}</button>`).join("")}</div><p id="boardErr" role="alert"></p><button class="btn" id="boardJoin">${BD.me ? "Save" : "Join"}</button>${BD.me ? `<button type="button" id="boardQuit">Leave the leaderboard</button>` : ""}</form>`);
@@ -123,13 +125,33 @@ function boardForm() {
   const err = t => $("boardErr").textContent = t, busy = on => ["boardJoin", "boardQuit"].forEach(i => { if ($(i)) $(i).disabled = on; });
   $("prizeIn").querySelector("form").onsubmit = async e => {
     e.preventDefault(); const n = $("boardName").value.trim().replace(/\s+/g, " "), bad = nameTrouble(n); if (bad) return err(bad); busy(true); err("Saving...");
-    const was = BD.me; BD.me = { n, c }; const ok = await boardSend(); if (!ok) { BD.me = was; busy(false); return err("Couldn't save that. Try again in a moment."); }
-    store.set("lb-me", BD.me); $("prize").close(); BD.seen = {}; sfx.fanfare(); boardShow().then(boardBadge);
+    if (!await boardEnter(n, c)) { busy(false); return err("Couldn't save that. Try again in a moment."); }
+    $("prize").close(); boardShow().then(boardBadge);
   };
   if ($("boardQuit")) $("boardQuit").onclick = async () => { // takes every row of yours down
     if ($("boardQuit").dataset.sure !== "1") { $("boardQuit").dataset.sure = "1"; $("boardQuit").textContent = "Tap again to take your scores down"; return; }
     busy(true); try { for (const p of Object.keys(BD.sent)) { await BD.wire.drop(p); delete BD.sent[p]; } } catch { store.set("lb-sent", BD.sent); busy(false); return err("Couldn't do that. Try again in a moment."); }
     BD.me = null; store.set("lb-me", null); store.set("lb-sent", BD.sent = {}); store.set("lb-place", null); BD.seen = {}; $("prize").close(); boardShow().then(boardBadge);
+  };
+}
+// ---- the Scream's invitation: 10 seconds into the results of the daily, for anyone who isn't on the leaderboard. Once a day, and never again after three no thanks. lb-ask is { day last asked, times turned down }
+const INVITE_WAIT = 10000, INVITE_MAX = 3; let inviteDue = 0;
+const caller = { f: 0, draw() { const el = $("caller"); if (!el) return; const u = performance.now() / 1000 % 5; caller.f = calm ? 5 : u < 2.6 ? [2, 3, 4, 5, 6, 4, 6, 4, 6, 5, 3, 2][Math.min(11, Math.floor(u * 4.6))] : 0; el.style.backgroundPositionX = `${caller.f / 7 * 100}%`; if ($("prize").open) setTimeout(caller.draw, 110); } }; // the same scream he gives on the home page
+function boardInviteSoon(sample = false) {
+  clearTimeout(inviteDue); const ask = store.get("lb-ask", { day: 0, no: 0 }); if (!sample && (BD.me || ask.day === today() || ask.no >= INVITE_MAX)) return;
+  const due = () => { if ($("end").classList.contains("hidden") || $("day").classList.contains("hidden")) return; if (document.querySelector("dialog[open]")) { inviteDue = setTimeout(due, 3000); return; } if (!sample) store.set("lb-ask", { day: today(), no: ask.no + 1 }); boardInvite(); };
+  inviteDue = setTimeout(due, INVITE_WAIT);
+}
+function boardInvite() {
+  const got = boardDaily(), says = t => $("callSays").textContent = t; let c = BD.me ? BD.me.c : store.get("mp-who", -1); if (!(c >= 0 && c < 18)) c = Math.floor(Math.random() * 18);
+  prize(`<div class="call"><i id="caller" role="img" aria-label="The Scream"></i><p id="callSays">AAAAH! Nobody knows who painted this!</p></div><form class="bform" autocomplete="off"><h2>Sign your work</h2><p class="center">${got ? `You got ${got.r} of ${ROUND} today. ` : ""}Pick a nickname to get on the leaderboard.</p><input id="callName" aria-label="Nickname" placeholder="Nickname" maxlength="14" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${esc(BD.me ? BD.me.n : store.get("mp-name", ""))}"><p class="muted center">Everyone can see it, so no full names.</p><p id="boardErr" class="center" role="alert"></p><button class="btn" id="boardJoin">Put me on the board</button></form>`);
+  $("prizeBack").textContent = "Not now"; $("prizeBack").classList.add("quiet"); caller.draw(); sfx.close(); if (matchMedia("(pointer: fine)").matches) $("callName").focus({ preventScroll: true }); // on a phone the keyboard waits for a tap
+  $("prizeIn").querySelector("form").onsubmit = async e => {
+    e.preventDefault(); const err = t => $("boardErr").textContent = t, n = $("callName").value.trim().replace(/\s+/g, " "), bad = nameTrouble(n); if (bad) return err(bad);
+    $("boardJoin").disabled = true; err("Saving..."); if (!await boardEnter(n, c)) { $("boardJoin").disabled = false; return err("Couldn't save that. Try again in a moment."); }
+    let own = null; try { ({ own } = await boardRead("day")); if (own) store.set("lb-place", { day: today(), rank: own.rank }); } catch {} boardBadge(); if (!$("prize").open) return;
+    says(own ? `AAAAH! You're number ${own.rank} today!` : "AAAAH! You're on the board!"); $("prizeIn").querySelector("form").outerHTML = `<h2>Nice to meet you, ${esc(n)}</h2><p>Your scores go up by themselves from now on. You can change your name or pick a character on the leaderboard.</p><button class="btn" id="callSee">See the leaderboard</button>`;
+    $("prizeBack").textContent = "Back to my results"; $("callSee").onclick = () => { $("prize").close(); renderBoard(); }; $("callSee").focus({ preventScroll: true });
   };
 }
 const boardGo = id => { boardShow(id); tone(660, .05, "triangle", .08); };

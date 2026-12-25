@@ -369,7 +369,7 @@ function endButtons(mode, r) {
   };
 }
 // today's results again, after it has been played
-function showToday() { const c = store.get("canvas", {}), r = P.daily; showDay({ correct: r.correct ?? [...r.grid].filter(x => !/🟥|⬛/u.test(x)).length, times: r.times || [], streak: P.streak, grid: r.grid }, c.day === r.day ? c.log : [], `Daily challenge #${r.day}`); }
+function showToday() { const c = store.get("canvas", {}), r = P.daily; showDay({ correct: r.correct ?? [...r.grid].filter(x => !/🟥|⬛/u.test(x)).length, times: r.times || [], streak: P.streak, grid: r.grid }, c.day === r.day ? c.log : [], `Daily challenge #${r.day}`); if (typeof boardInviteSoon === "function") boardInviteSoon(); }
 function showDay(r, log, name) { $("endTitle").textContent = name; $("day").classList.remove("hidden"); $("run").classList.add("hidden"); $("day").innerHTML = dayCard(r); recap(log || []); endButtons("daily", r); setSky(skyFor(r.correct)); hideBanner(); say(VOICE.end[skyFor(r.correct)]); show("end"); scrollTo(0, 0); }
 function tickClock() {
   const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const s = Math.floor((m - n) / 1000), txt = [s / 3600, s % 3600 / 60, s % 60].map(x => String(Math.floor(x)).padStart(2, "0")).join(":");
