@@ -99,8 +99,8 @@
   :is(#game, #mp) :is(#shout, #mShout), :is(#game, #mp) #nextBtn { background: linear-gradient(#2f55b59e, #2f55b59e), var(--night, none) 60% 45% / cover var(--key); image-rendering: pixelated; }
   :is(#game, #mp) :is(#shout, #mShout) { background: linear-gradient(#0f5a2a66, #0f5a2a66), linear-gradient(#1fa04c, #1fa04c), var(--night, none) 60% 45% / cover #1f7a3c; background-blend-mode: normal, color, normal; } /* the same Starry Night, in green */
   @media (max-width: 600px) { .askline { grid-template: "clock clock" auto "guess guess" auto "quit send" auto / minmax(0, 1fr) minmax(0, 3fr); gap: 10px 8px; } :is(#clock, #mClock) { width: 54px; justify-self: end; } :is(#game, #mp) :is(#giveUp, #mGive) { font-size: 15px; padding: 2px 0 4px; } }
-  .clock { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .clock svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); } .clock circle { fill: none; stroke: #0b0b1c99; stroke-width: 6; } :is(#timerBar, #mBar) { stroke: var(--cream); stroke-dasharray: 1; }
-  .clock.late { color: #ff5a5a; animation: alarm 1s steps(1) infinite; } .clock.late :is(#timerBar, #mBar) { stroke: #ff3b3b; } @keyframes alarm { 50% { opacity: .35; } }
+  .clock { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .clock { --ring: var(--cream); --track: #0b0b1c99; } .clock canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .clock.late { color: #ff5a5a; animation: alarm 1s steps(1) infinite; } .clock.late { --ring: #ff3b3b; } @keyframes alarm { 50% { opacity: .35; } }
   .tag { font-size: 16px; color: var(--muted); margin: 0 0 4px !important; } .tag b { color: var(--gold); }
   .playing .app { max-width: 660px; } :is(#qText, #mQ) { font-size: clamp(30px, 8.8vw, 46px); line-height: 1.1; min-height: 2.2em; margin: 4px 0 18px; text-wrap: pretty; } :is(#qText, #mQ).mid { font-size: clamp(28px, 8.2vw, 42px); } :is(#qText, #mQ).long { font-size: clamp(26px, 7.4vw, 38px); } :is(#qText, #mQ) i { font-style: normal; display: inline-block; }
   .melt :is(#qText, #mQ) i { animation: sag 2.4s ease-in-out both; animation-delay: var(--w); } @keyframes sag { 60%, 75% { transform: translateY(var(--d)) rotate(var(--r)) scaleY(1.7); opacity: .35; } to { transform: none; opacity: 1; } }
@@ -139,7 +139,7 @@
   #game #hint { order: 2; margin: 0 0 6px !important; min-height: 1.25em; line-height: 1.25; font-size: 18px; } #game #ask { order: 3; } #game #after { order: 4; } #game .progress { order: 5; margin-top: 18px; } #game #ask.hidden ~ #hint { display: none; } #game #verdict { margin-top: 10px; }
   #game .askline { gap: 10px 8px; } #game #guess { min-height: 58px; } #game #clock { width: 56px; }
   /* the clock sits inside the answer box (JVM picked it) */
-  #game .askline { grid-template: "guess guess" auto "quit send" auto / minmax(0, 2fr) minmax(0, 3fr); } #game #clock { grid-area: guess; width: 48px; font-size: 26px; margin-right: 12px; color: var(--ink); text-shadow: none; pointer-events: none; z-index: 1; } #game #guess { padding-right: 68px; } #game #clock circle { stroke: #0b0b1c26; } #game #clock #timerBar { stroke: #2f55b5; } #game #clock.late { color: #c2182c; } #game #clock.late #timerBar { stroke: #d81f35; }
+  #game .askline { grid-template: "guess guess" auto "quit send" auto / minmax(0, 2fr) minmax(0, 3fr); } #game #clock { grid-area: guess; width: 48px; font-size: 26px; margin-right: 12px; color: var(--ink); text-shadow: none; pointer-events: none; z-index: 1; } #game #guess { padding-right: 68px; } #game #clock { --ring: #2f55b5; --track: #0b0b1c26; } #game #clock.late { color: #c2182c; } #game #clock.late { --ring: #d81f35; }
 }
 .graph h3 b { white-space: nowrap; }
 @media (max-width: 360px) { .g-right h3 b { font-size: 24px !important; } .g-right h3 { font-size: 21px; } }
@@ -170,7 +170,7 @@
 
   <main class="tile hidden" id="game"><div class="in">
     <p class="tag" id="tag"></p><h2 id="qText"></h2>
-    <form class="answer" id="ask" autocomplete="off"><div class="askline"><input id="guess" type="text" placeholder="Type and press Enter" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" maxlength="70"><div class="clock" id="clock"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle id="timerBar" cx="32" cy="32" r="28" pathLength="1"/></svg><span id="secs"></span></div>
+    <form class="answer" id="ask" autocomplete="off"><div class="askline"><input id="guess" type="text" placeholder="Type and press Enter" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" maxlength="70"><div class="clock" id="clock"><canvas id="timerBar" aria-hidden="true"></canvas><span id="secs"></span></div>
       <button class="btn" id="shout">Submit</button><button class="btn quiet" id="giveUp" type="button">Give up</button></div></form>
     <p class="hint" id="hint" aria-live="assertive"></p>
     <div id="after" class="hidden"><div class="verdict" id="verdict" aria-live="polite"></div><div class="stack"><button class="btn" id="nextBtn"><canvas class="spr" data-act="arrow"></canvas><span id="nextText">Next question</span></button></div></div>
@@ -199,9 +199,9 @@
 <script src="sprites.js?v=86351287"></script>
 <script src="rewards.js?v=87bde6ec"></script>
 <script src="sounds.js?v=57fe201e"></script>
-<script src="game.js?v=c2833076"></script>
+<script src="game.js?v=b7577aea"></script>
 <script src="gallery.js?v=811f9a83"></script>
-<script src="multi.js?v=0376ee84"></script>
+<script src="multi.js?v=17097c20"></script>
 <script src="track.js?v=c5429996"></script>
 <script>hang(); Promise.all([loadArt(), loadStrips()]).then(() => { requestAnimationFrame(drawStage); });</script>
 </body>

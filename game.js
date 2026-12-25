@@ -274,11 +274,21 @@ function ask() {
   const inp = $("guess"); inp.value = ""; inp.disabled = false; inp.focus({ preventScroll: true });
   G.locked = false; G.t0 = performance.now(); G.lastTick = 6; runClock();
 }
+// the ring around the clock, drawn in square pixels: bigger ones on phones, finer ones on computers. It empties clockwise from the top
+function drawRing(c, left, total) {
+  const z = Math.round(c.clientWidth * Math.min(3, devicePixelRatio || 1)); if (!z) return;
+  const phone = innerWidth <= 600, n = phone ? 16 : 24, wide = phone ? 2 : 3, s = Math.max(1, Math.floor(z / n)), o = Math.floor((z - s * n) / 2), gone = 1 - left / total, css = getComputedStyle(c), on = css.getPropertyValue("--ring"), off = css.getPropertyValue("--track"), x = c.getContext("2d");
+  if (c.width !== z || c.height !== z) c.width = c.height = z; else x.clearRect(0, 0, z, z);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const dx = i + .5 - n / 2, dy = j + .5 - n / 2, d = Math.hypot(dx, dy); if (d > n / 2 || d <= n / 2 - wide) continue;
+    x.fillStyle = (Math.atan2(dx, -dy) / 6.2832 + 1) % 1 >= gone ? on : off; x.fillRect(o + i * s, o + j * s, s, s);
+  }
+}
 function runClock() {
   const run = G; cancelAnimationFrame(G.raf); hush();
   const step = now => {
     if (run !== G || G.locked || G.over) return; const left = Math.min(C.seconds, Math.max(0, C.seconds - (now - G.t0) / 1000)), n = Math.ceil(left);
-    $("timerBar").style.strokeDashoffset = left / C.seconds - 1; $("secs").textContent = n;
+    drawRing($("timerBar"), left, C.seconds); $("secs").textContent = n;
     if (n && n <= 5 && n < G.lastTick) { if (G.lastTick === 6) { $("clock").classList.add("late"); say(line("hurry"), "sad"); } G.lastTick = n; sfx.tick(n); }
     if (left <= 0) { // typed something but never hit enter? it still counts
       const v = $("guess").value.trim(), q = G.qs[G.i]; return result(!!v && (exact(q, v) || typo(q, v)));
