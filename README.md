@@ -10,7 +10,6 @@ It is a static site: picking the daily, checking answers and scoring all happen 
 
 - `index.html`: the game page and its styles
 - `stats.html`: the owner's private statistics page
-- `icon.png`, `share.png`: the browser tab icon, and the preview picture for shared links
 
 **`data/`: the files to change most often**
 
@@ -36,7 +35,10 @@ It is a static site: picking the daily, checking answers and scoring all happen 
 - `men/`: the host, and the multiplayer characters and props
 - `pics/`: pictures for the picture questions
 - `banners/`: button backgrounds
-- `logos/`, `logo-line.png`: two versions of the logo
+- `logos/`: two versions of the logo
+- `site/`: the browser tab icon, and the preview picture for shared links
+
+Every image goes in one of these folders, named in lowercase with dashes.
 
 **`fonts/`**: the lettering and its license
 
