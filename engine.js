@@ -18,10 +18,10 @@ function accepted(line) {
   out.delete(""); return [...out];
 }
 const BANK = Object.entries(BANK_TEXT).flatMap(([cat, t]) => t.trim().split("\n").map(l => {
-  const [d, q, a] = l.split("|"), show = a.split("/")[0].replace(/[()]/g, "");
-  return { id: qid(q), cat, d: +d, q, a, show: show[0].toUpperCase() + show.slice(1), ok: accepted(a) };
+  const [d, q, a, pic] = l.split("|"), show = a.split("/")[0].replace(/[()]/g, "");
+  return { id: qid(q + (pic || "")), cat, d: +d, q, a, show: show[0].toUpperCase() + show.slice(1), ok: accepted(a), ...(pic && { pic }) };
 }));
-if (typeof NEW_ONES !== "undefined") for (const q of BANK) if (NEW_ONES.has(q.q)) q.fresh = true; // still waiting for a yes in the preview
+if (typeof NEW_ONES !== "undefined") for (const q of BANK) if (NEW_ONES.has(q.q + (q.pic || ""))) q.fresh = true; // still waiting for a yes in the preview
 const BYID = new Map(BANK.map(q => [q.id, q]));
 const KNOWN = new Set([...BANK.flatMap(q => q.ok.map(tight)), ...DECOYS.split("|").map(x => tight(norm(x)))]);
 // does this guess count as is? (plurals, "the", number words and extra words are fine, misspellings are not)
@@ -42,14 +42,14 @@ const VOCAB = (() => {
   for (const w of DECOYS.split("|")) add(w, "", ""); return out;
 })();
 // ---- choices made by hand (picks.js)
-const PICKS = { off: new Set(), days: {} };
+const PICKS = { off: new Set(), days: {}, dealt: [], first: new Set(), unlimited: new Set() };
 const lineOf = (q, a, d) => { const show = a.split("/")[0].replace(/[()]/g, "").trim(); return { q, a, d, show: show[0].toUpperCase() + show.slice(1), ok: accepted(a) }; };
-function applyPicks({ edits = {}, off = [], days = {} } = {}) {
+function applyPicks({ edits = {}, off = [], days = {}, dealt = [], first = [], unlimited = [] } = {}) {
   for (const q of BANK) {
     const e = edits[q.id]; if (!e && !q.was) continue; q.was ??= { q: q.q, a: q.a, d: q.d, show: q.show, ok: q.ok };
     Object.assign(q, e ? lineOf(e.q, e.a, e.d) : q.was); if (e) { q.ok.forEach(a => KNOWN.add(tight(a))); learn(q.a, q.cat, q.id); } else delete q.was;
   }
-  PICKS.off = new Set(off); PICKS.days = Object.fromEntries(Object.entries(days).map(([date, ids]) => [dayOf(date), ids]));
+  PICKS.off = new Set(off); PICKS.dealt = dealt.map(r => r.split(" ").map(x => x.split(":"))); PICKS.first = new Set(first); PICKS.unlimited = new Set(unlimited); PICKS.days = Object.fromEntries(Object.entries(days).map(([date, ids]) => [dayOf(date), ids]));
 }
 const DAY1 = Date.UTC(2026, 10, 19), dayOf = date => Math.round((Date.parse(date + "T00:00:00Z") - DAY1) / 864e5) + 1, dateOf = day => new Date(DAY1 + (day - 1) * 864e5).toISOString().slice(0, 10);
 applyPicks(typeof PICKED === "undefined" ? {} : PICKED);
@@ -125,7 +125,8 @@ function makeRound(cfg, r, avoid = new Set(), p = pools(cfg), step = 0, n = ROUN
 const GAP = 13;
 // Some days changed after they went live. The questions they started with count as used too, so nobody sees them again too soon.
 const REPLACED = { 34: ["1hmzir6", "531rst", "xfdckz", "jekrcz", "s398r7", "tr5mjg", "1vly3pk", "32k6bl", "12carit", "13lfc1j", "139jkqi", "14q99yu", "1moug0x", "i7rsik", "10c0ky2"], 35: ["vqbgq2", "tu076p", "19l4d1n", "alsir8", "12wrtwy", "7wicg1", "hjmqra", "1qfzm5a", "ls3t1l", "12zxq2d", "ferajj", "ggniz3",
-  "otswjj", "1c8xufi", "103sl9n", "13ehscr", "1x6nxw0", "ctvmw0", "1bxac2p", "1f9vkcp", "7pobqi", "u1pkw", "16i1gmb", "yvbp1k", "ig2swy", "wo7eb2", "zfqird"] /* the second line: turned down while choosing day 35, so they wait two weeks too */ };
+  "otswjj", "1c8xufi", "103sl9n", "13ehscr", "1x6nxw0", "ctvmw0", "1bxac2p", "1f9vkcp", "7pobqi", "u1pkw", "16i1gmb", "yvbp1k", "ig2swy", "wo7eb2", "zfqird"] /* the second line: turned down while choosing day 35, so they wait two weeks too */,
+  37: ["1ourbz0", "1167s33", "vzilyt", "1eaaxtn", "19vew2e", "p0nntm", "13vbx46", "tztpus", "19yy90l", "erkk34", "1m1o9p2", "c8o9th"] /* Christmas had started in the earliest time zones when its 12 were set by hand */ };
 const BY_HAND = new Set(["1kp4yr9"]); // written for one hand-set day. Never drawn for another daily, so adding it moves no other day
 // ---- the set formula, from this day on. Every daily asks the 12 categories in this order. What changes is how hard each one is:
 // one day has easy sports and hard science, another the reverse. The whole day still holds the number of easy, medium, hard and brutal questions that WAVES gives that weekday
@@ -143,9 +144,11 @@ function levelsFor(d, step, past) {
   return out.map(l => l || 3);
 }
 function dailyRounds(cfg, last, seeded, auto = 0) { // auto: a day to draw as if nobody had chosen it
-  const drop = p => { for (const c in p) p[c] = p[c].map(l => l.filter(q => !BY_HAND.has(q.id))); return p; }, all = drop(pools(cfg, true)), good = Object.values(drop(pools(cfg))), drawn = [], out = [], past = [], seen = new Map(Object.entries(REPLACED).flatMap(([k, ids]) => ids.map(id => [id, +k]))), lists = drop(pools(cfg));
+  const drop = p => { for (const c in p) p[c] = p[c].map(l => l.filter(q => !BY_HAND.has(q.id) && !PICKS.unlimited.has(q.id))); return p; }, all = drop(pools(cfg, true)), good = Object.values(drop(pools(cfg))), drawn = [], out = [], past = [], seen = new Map(Object.entries(REPLACED).flatMap(([k, ids]) => ids.map(id => [id, +k]))), lists = drop(pools(cfg));
   const chosen = d => d !== auto && PICKS.days[d] ? PICKS.days[d].filter(id => BYID.has(id) && !PICKS.off.has(id)) : null;
   for (let d = 1; d <= last; d++) {
+    const old = d !== auto && PICKS.dealt[d - 1]; // a day people have already played stays exactly as it was
+    if (old && old.every(([id]) => BYID.has(id))) { const round = old.map(([id, l]) => ({ ...BYID.get(id), d: +l })); if (d >= SET_FROM) past.push(round.map(q => q.d)); out.push(round); round.forEach(q => seen.set(q.id, d)); continue; }
     const step = cfg.order === "waves" ? stepOf(d) : 0, size = sizeOf(d);
     const set = d >= SET_FROM && cfg.order === "waves"; let raw;
     if (set) { const l = levelsFor(d, step, past); raw = ORDER.map((cs, i) => ({ cat: cs[(d + 1) % cs.length], d: l[i] })); }
@@ -159,8 +162,8 @@ function dailyRounds(cfg, last, seeded, auto = 0) { // auto: a day to draw as if
     };
     let round;
     if (mine) { round = mine.slice(0, size).map(id => ({ ...BYID.get(id) })); for (let i = 0; round.length < size; i++) { const q = spare(raw[round.length], i); used.add(q.id); fits(q); round.push(q); } }
-    else if (set) round = raw.map((want, i) => { // the question in this category and level that has been away longest. Each day has its own draw among equals, so a new question in the bank barely moves the others
-      let best = null, bs; for (const l of [want.d, want.d - 1, want.d + 1]) { for (const q of lists[want.cat]?.[l] || []) { if (taken.has(q.id) || used.has(q.id) || said.has(q.show.toLowerCase())) continue; const s = [seen.get(q.id) || 0, qid(q.id + ":" + d)]; if (!best || s[0] < bs[0] || s[0] === bs[0] && s[1] < bs[1]) { best = q; bs = s; } } if (best) break; }
+    else if (set) round = raw.map((want, i) => { // the question in this category and level that has been away longest, the ones JVM marked for the daily first. Each day has its own draw among equals, so a new question in the bank barely moves the others
+      let best = null, bs; for (const l of [want.d, want.d - 1, want.d + 1]) { for (const q of lists[want.cat]?.[l] || []) { if (taken.has(q.id) || used.has(q.id) || said.has(q.show.toLowerCase())) continue; const s = [seen.get(q.id) || 0, (PICKS.first.has(q.id) ? "0" : "1") + qid(q.id + ":" + d)]; if (!best || s[0] < bs[0] || s[0] === bs[0] && s[1] < bs[1]) { best = q; bs = s; } } if (best) break; }
       const q = best || spare(want, i); used.add(q.id); fits(q); return { ...q }; });
     else { const keep = raw.map(q => PICKS.off.has(q.id) || taken.has(q.id) || !fits(q) ? null : q); keep.forEach(q => q && used.add(q.id)); round = keep.map((q, i) => { if (q) return { ...q, d: cfg.tweaks[q.id] ?? BYID.get(q.id).d }; const x = spare(raw[i], i); used.add(x.id); fits(x); return x; }); round = inOrder(cfg, round, step); }
     if (set) past.push(round.map(q => q.d)); out.push(round); round.forEach(q => seen.set(q.id, d));

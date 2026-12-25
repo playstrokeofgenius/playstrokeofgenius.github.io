@@ -16,4 +16,4 @@ const VOICE = {
   best: ["Your best ever! I would clap, but, hands."],
   end: ["Still blue. So am I. Try again?", "A little yellow. A hopeful start.", "Green! Something is growing here.", "Red! That took some heat.", "Purple! One breath from the rainbow.", "The whole rainbow. I am speechless."],
 };
-const RANKS = ["Blank Canvas", "Blank Canvas", "Doodler", "Finger Painter", "Dabbler", "Sketch Artist", "Apprentice", "Brush Slinger", "Color Thief", "Sky Painter", "Old Master", "Living Masterpiece"];
+const RANKS = ["Blank Canvas", "Doodler", "Finger Painter", "Dabbler", "Sketch Artist", "Apprentice", "Brush Slinger", "Color Thief", "Sky Painter", "Muralist", "Gallery Star", "Court Painter", "Old Master", "True Original", "Living Masterpiece"];

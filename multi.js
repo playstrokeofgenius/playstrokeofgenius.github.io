@@ -41,7 +41,7 @@ let HG = null;
 const seatOf = from => HG.players.find(p => p.id === from), alive = () => HG.players.filter(p => p.lives > 0);
 function openHost(me, name) { HG = { set: { ...ONLINE, cats: [...ONLINE.cats] }, phase: "lobby", players: [], n: 0, tid: 0, turn: 0, q: null, tried: [], last: null, end: 0, pids: 0, used: null, said: 0, seen: {}, keys: {}, heard: null }; takeSeat(me, name, mpKey, store.get("mp-who", -1)); MP.timers.push(setInterval(hostTick, 200)); }
 function tell() { // everyone gets the whole state every time, so a lost message fixes itself
-  const { phase, players, n, tid, turn, last, heard } = HG, q = HG.q && phase !== "lobby" ? { id: HG.q.id, q: HG.q.q, a: HG.q.a, ok: HG.q.ok, show: HG.q.show, cat: HG.q.cat, d: HG.q.d } : null;
+  const { phase, players, n, tid, turn, last, heard } = HG, q = HG.q && phase !== "lobby" ? { id: HG.q.id, q: HG.q.q, a: HG.q.a, ok: HG.q.ok, show: HG.q.show, cat: HG.q.cat, d: HG.q.d, pic: HG.q.pic } : null;
   const s = { set: HG.set, phase, players, n, tid, turn, last, heard, q, tried: HG.tried, heat: HG.heat || 0, left: Math.round(HG.end - performance.now()) }; HG.said = performance.now(); MP.wire.send({ t: "state", s }); hearState(JSON.parse(JSON.stringify(s)));
 }
 const freeWho = () => CAST.map((_, k) => k).filter(k => !HG.players.some(p => p.who === k && !p.out));
@@ -234,7 +234,7 @@ addEventListener("pagehide", () => { if (MP.wire) MP.wire.send({ t: MP.host ? "e
       <p id="mNote" aria-live="polite"></p></section>
     <section id="mLobby" class="hidden"><h2 class="center">Your code</h2><b id="mBig"></b><div class="mbar"><button class="btn quiet" id="mCopy">Copy</button><button class="btn go" id="mStart">Start game</button></div><div class="setup hidden" id="mRules"><button class="btn quiet more" id="mMore" type="button" aria-expanded="false" aria-controls="mMoreBox"><span>Game settings</span><i></i></button></div><div class="setnow" id="mSetNow"></div><div class="setup hidden" id="mMoreBox">${catsHtml() + moreHtml(true)}</div><p class="center how" id="mWait"></p><p class="center how">Tap a character to play as them.</p><ul id="mSeats"></ul></section>
     <section id="mPlay" class="hidden"><div id="mArena"><div id="mBrush" aria-hidden="true"><i></i><i class="turn"><i class="bru"><i class="tip"></i></i></i></div><ul id="mRow"></ul>
-      <div id="mPop" class="shut"><div class="phead"><p id="mTurn" aria-live="polite"></p><div class="clock" id="mClock"><canvas id="mBar" aria-hidden="true"></canvas><span id="mSecs"></span></div></div><h2 id="mQ"></h2><button class="btn go" id="mReady" type="button">I'm ready</button>
+      <div id="mPop" class="shut"><div class="phead"><p id="mTurn" aria-live="polite"></p><div class="clock" id="mClock"><canvas id="mBar" aria-hidden="true"></canvas><span id="mSecs"></span></div></div><div class="picbox" id="mPic"></div><h2 id="mQ"></h2><button class="btn go" id="mReady" type="button">I'm ready</button>
       <form class="answer" id="mAsk" autocomplete="off"><div class="askline"><input id="mGuess" type="text" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" maxlength="70"><button class="btn" id="mShout">Submit</button><button class="btn quiet" id="mGive" type="button">Give up</button></div></form><p class="hint" id="mHint" aria-live="polite"></p></div><div id="mSay"><p id="mTyped"></p><i></i><i></i></div></div><p id="mHeat"></p></section>
     <section id="mWin" class="hidden"><div id="mCrown"></div><i class="who" id="mHero" data-pose="cheer"></i><h2 id="mWho"></h2><ol id="mList"></ol><button class="btn go" id="mAgain">Play again</button><button class="btn quiet hidden" id="mSetup" style="margin-top:10px">Change game settings</button><p class="how" id="mWait2"></p></section>
     <button id="mLeave">Leave</button></div>`;
@@ -320,12 +320,12 @@ function sendTyping() { clearTimeout(typeLater); const go = () => { if (!myTurn(
 // the whole lobby shares one sky: right answers in a row bring the next color, a question nobody gets takes it back to blue
 const heatSky = h => Math.min(LEVELS.length - 1, Math.floor((h || 0) / MP_HEAT));
 function heat(s) { const l = heatSky(s.heat), html = `<span>${s.heat ? `${MP.party ? "Streak" : "Lobby streak"} ${s.heat}` : MP.party ? "Streak" : "Lobby streak"}</span>` + KEYS.map((c, k) => `<i${k <= l ? ` style="background:${c}"` : ""}></i>`).join(""); if ($("mHeat").dataset.t !== html) { $("mHeat").dataset.t = html; $("mHeat").innerHTML = html; } $("mArena").style.setProperty("--paint", ["#4f86f0", "#f5bd2b", "#3fb85a", "#ea4335", "#a55be8", "#ff6fc4"][l]); }
-function mpWrite(text) { const q = $("mQ"); q.className = text.length > 70 ? "long" : text.length > 42 ? "mid" : ""; q.textContent = text; q.style.fontSize = ""; for (let z = parseFloat(getComputedStyle(q).fontSize); z > 20 && q.scrollWidth > q.clientWidth; z--) q.style.fontSize = `${z - 1}px`; }
+function mpWrite(text, pic) { $("mPic").innerHTML = picture(pic); const q = $("mQ"); q.className = text.length > 70 ? "long" : text.length > 42 ? "mid" : ""; q.textContent = text; q.style.fontSize = ""; for (let z = parseFloat(getComputedStyle(q).fontSize); z > 20 && q.scrollWidth > q.clientWidth; z--) q.style.fontSize = `${z - 1}px`; }
 
 // something changed: a new screen, a new turn, or an answer came in
 const mpCanEnd = s => MP.host && mpFree() && !!s && s.phase !== "over" && s.phase !== "lobby";
 function mpStep(s, was) {
-  hush(); $("mLeave").textContent = mpCanEnd(s) ? "End the game" : "Leave";
+  loadPic(s.q?.pic); hush(); $("mLeave").textContent = mpCanEnd(s) ? "End the game" : "Leave";
   if (s.phase === "lobby") { hideBanner(); if ($("mp").classList.contains("hidden")) show("mp"); mpPart("mLobby"); $("mp").classList.remove("open", "shown", "me"); setSky(0, true, true); document.querySelectorAll("#mSeats .full .who").forEach(w => w.dataset.pose = "idle"); return paintMulti(); }
   if (s.phase === "ready") { // the device goes to the next player, and the clock waits for them
     const tid = s.tid, visit = MP.visit, el = $("mPop"), ok = () => MP.visit === visit && MP.s?.tid === tid && MP.s.phase === "ready"; hideBanner(); if ($("mp").classList.contains("hidden")) show("mp"); if ($("mPlay").classList.contains("hidden")) { $("mRow").innerHTML = ""; el.classList.add("snap"); } mpPart("mPlay"); shut(s.turn); paintMulti(); setSky(heatSky(s.heat), true, true); $("mGuess").value = "";
@@ -336,14 +336,14 @@ function mpStep(s, was) {
     const run = was.startsWith("lobby") && !calm, late = MP.party || s.left < mpSecs() * 1000 - 200, visit = MP.visit, tid = s.tid, ok = () => MP.visit === visit && MP.s?.tid === tid && MP.s.phase === "ask"; $("mGuess").value = ""; $("mHint").textContent = ""; $("mClock").classList.remove("late"); MP.tick = 6; MP.done = false; MP.typed = ""; $("mTyped").textContent = "";
     const go = () => {
       if (!ok()) return; if ($("mp").classList.contains("hidden")) show("mp"); if ($("mPlay").classList.contains("hidden")) { $("mRow").innerHTML = ""; $("mPop").classList.add("shut", "snap"); } mpPart("mPlay"); paintMulti(); if (!MP.party) shut(s.turn); setSky(heatSky(s.heat), true, true);
-      const open = () => { if (!ok()) return; const el = $("mPop"); if (!MP.party) { el.classList.add("snap"); shut(s.turn); void el.offsetWidth; el.classList.remove("snap"); } $("mp").classList.remove("open", "shown", "ready"); mpWrite(s.q.q); placeSay(s.turn); el.classList.remove("shut"); if (myTurn()) { tone(660, .09, "triangle", .16); tone(990, .16, "triangle", .16, .09); $("mGuess").focus({ preventScroll: true }); } else tone(520, .08, "triangle", .1); };
+      const open = () => { if (!ok()) return; const el = $("mPop"); if (!MP.party) { el.classList.add("snap"); shut(s.turn); void el.offsetWidth; el.classList.remove("snap"); } $("mp").classList.remove("open", "shown", "ready"); mpWrite(s.q.q, s.q.pic); placeSay(s.turn); el.classList.remove("shut"); if (myTurn()) { tone(660, .09, "triangle", .16); tone(990, .16, "triangle", .16, .09); $("mGuess").focus({ preventScroll: true }); } else tone(520, .08, "triangle", .1); };
       late || calm ? open() : setTimeout(() => { if (ok()) fire(s.turn, open); }, run ? 60 : 0);
     };
     if (run) { gallery(s); $("mSeats").classList.add("off"); document.querySelectorAll("#mSeats .full .who").forEach(w => w.dataset.pose = "run"); [523, 659, 784].forEach((f, i) => tone(f, .12, "square", .06, i * .12)); $("mStart").disabled = true; setTimeout(go, MP_RUN); } else go();
     return mpClockRun();
   }
   if (s.phase === "show") {
-    mpPart("mPlay"); const l = s.last, me = isMe(l.pid), who = me ? "You" : nameOf(l.pid); $("mClock").classList.remove("late"); $("mHint").textContent = ""; $("mp").classList.add("shown"); $("mPop").classList.remove("shut"); if (!$("mQ").textContent) mpWrite(s.q.q); const up = heatSky(s.heat) > V.level; setSky(heatSky(s.heat), true, true); if (up) [523, 659, 784, 1046].forEach((f, i) => tone(f, .1, "square", .05, .25 + i * .07));
+    mpPart("mPlay"); const l = s.last, me = isMe(l.pid), who = me ? "You" : nameOf(l.pid); $("mClock").classList.remove("late"); $("mHint").textContent = ""; $("mp").classList.add("shown"); $("mPop").classList.remove("shut"); if (!$("mQ").textContent) mpWrite(s.q.q, s.q.pic); const up = heatSky(s.heat) > V.level; setSky(heatSky(s.heat), true, true); if (up) [523, 659, 784, 1046].forEach((f, i) => tone(f, .1, "square", .05, .25 + i * .07));
     const lost = l.lost || [], dead = lost.filter(id => !(s.players.find(p => p.pid === id)?.lives > 0));
     if (l.kind === "right") { sfx.right(Math.min(12, s.players.find(p => p.pid === l.pid)?.right || 1)); if (lost.length) setTimeout(() => { if (MP.s?.tid !== s.tid) return; if (lost.some(isMe)) { shake(); sfx.wrong(); } else tone(180, .16, "square", .05); }, 850); }
     else if (l.kind === "stump") { sfx.wrong(); }

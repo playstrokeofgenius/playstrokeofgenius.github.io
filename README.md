@@ -14,3 +14,4 @@ A daily trivia game inside The Starry Night, hosted by The Scream. Play at https
 - `sounds.js`, `voice.js`: sound cues, and what the host says
 - `track.js`: anonymous play stats; `stats.html`, `stats.js`, `signin.js`: the owner's private statistics page
 - `base.js`: small helpers the other files share
+- `pics/`: pictures for the picture questions

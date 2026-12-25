@@ -65,7 +65,7 @@ function bell(z, zones = []) {
 // how often a typical player gets each score, with yours lit up and the crowns underneath
 function tenLine(right) {
   const STEP = 320 / (ROUND + 1), BW = Math.round(STEP) - 5, X = i => Math.round((i + .5) * STEP), base = 134, share = Array.from({ length: ROUND + 1 }, (_, i) => (i === ROUND ? 1 : chance((i + .5 - TYPICAL.right) / TYPICAL.rightSd)) - (i ? chance((i - .5 - TYPICAL.right) / TYPICAL.rightSd) : 0)); let s = "";
-  share.forEach((p, i) => { const m = crownFor(i), h = Math.max(4, Math.min(96, Math.round(p * 560))), me = i === right; s += (me ? nip(X(i) - BW / 2 - 2, base - h - 2, BW + 4, h + 4, "#fffdf2") : "") + nip(X(i) - BW / 2, base - h, BW, h, m ? TIER[m] : "#ff7a4a", `opacity="${me ? 1 : .5}"`) + `<text x="${X(i)}" y="${base + 21}" text-anchor="middle" class="${me ? "num me" : "tiny"}">${i}</text>`; if (me) s += `<rect x="${X(i) - 3}" y="28" width="6" height="${base - h - 30}" fill="#0b0b1c"/><rect x="${X(i) - 1}" y="28" width="2" height="${base - h - 30}" fill="#fffdf2"/>` + tag(X(i), 4, `You ${right}`); });
+  share.forEach((p, i) => { const m = crownFor(i), h = Math.max(4, Math.min(96, Math.round(p * 560))), me = i === right; s += `<g class="col" data-i="${i}">${(me ? nip(X(i) - BW / 2 - 2, base - h - 2, BW + 4, h + 4, "#fffdf2") : "") + nip(X(i) - BW / 2, base - h, BW, h, m ? TIER[m] : "#ff7a4a", `opacity="${me ? 1 : .5}"`)}</g>` + `<text x="${X(i)}" y="${base + 21}" text-anchor="middle" class="${me ? "num me" : "tiny"}">${i}</text>`; if (me) s += `<rect x="${X(i) - 3}" y="28" width="6" height="${base - h - 30}" fill="#0b0b1c"/><rect x="${X(i) - 1}" y="28" width="2" height="${base - h - 30}" fill="#fffdf2"/>` + tag(X(i), 4, `You ${right}`); });
   s += `<rect x="0" y="${base}" width="320" height="3" fill="#fffdf2"/>`;
   for (const [a, b, m] of CROWN_RULES.map(([m, from], k) => [from, k ? CROWN_RULES[k - 1][1] - 1 : ROUND, m])) { icon("crown", m); const p = X(a) - BW / 2, w = X(b) - X(a) + BW; s += nip(p, 162, w, 30, "#0b0b1c", `opacity=".6"`) + `<rect x="${p}" y="162" width="${w}" height="4" fill="${TIER[m]}"/><image href="${iconCache[(m === "m" ? "master" : "crown") + m][0]}" x="${(X(a) + X(b)) / 2 - 10}" y="169" width="20" height="18.700" style="image-rendering:pixelated"/>`; }
   return `<svg class="bell" viewBox="0 0 320 194" role="img" aria-label="${right} of ${ROUND} right" shape-rendering="crispEdges">${s}<text x="0" y="183">Crowns</text></svg>`;
@@ -79,16 +79,16 @@ function eachQ(times) {
   }
   return `<svg class="bell" viewBox="0 0 320 ${ROUND * ROW}" aria-hidden="true" shape-rendering="crispEdges">${s}</svg>`;
 }
-document.addEventListener("click", e => { const on = s => e.target.closest?.(s); if ($("end").classList.contains("hidden") || on("footer")) return; if (on("#seeAll")) return seeResults(); if (slamTimers.length && e.timeStamp > slamAt) clearSlams(); /* not the click that ended the round */ });
+document.addEventListener("click", e => { const on = s => e.target.closest?.(s); if ($("end").classList.contains("hidden") || on("footer")) return; if (pouring && e.timeStamp > pouring.at) pouring.end(); if (on("#seeAll")) return seeResults(); if (slamTimers.length && e.timeStamp > slamAt) clearSlams(); /* not the click that ended the round */ });
 const facts = list => `<div class="facts">${list.map(([a, b]) => `<div><b>${a}</b><small>${b}</small></div>`).join("")}</div>`;
 const better = z => `Better than ${pct(z)}% of players.`;
-function dayCard({ correct, times = [], streak }) {
+function dayCard({ correct, times = [], streak, from = null }) {
   const secs = avg(times), r = crownFor(correct), b = boltFor(correct >= SPEED_MIN ? secs : null), sec = secs == null ? "" : secs.toFixed(1), hits = times.filter(t => t != null);
   const won = [["crown", r, r === "m" ? "Masterpiece" : r ? `${METAL[r][0]} crown` : "No crown yet", `${correct} of ${ROUND} right`], ["bolt", b, b ? `${METAL[b][0]} speed` : "No speed yet", secs == null ? "Right answers only" : correct < SPEED_MIN ? `Needs ${SPEED_MIN} right` : `${sec} sec average`], ["fire", streak ? "g" : "", `${streak} day streak`, streak ? "Come back tomorrow" : "Starts today"]];
   const tile = (k, m, t, s) => `<div class="c-${k}" data-k="${k}" data-m="${m}"><canvas class="tsky" data-tint="${k}" width="60" height="64" aria-hidden="true"></canvas><span class="spot">${icon(k, m, 62)}</span><b>${t}</b><small>${s}</small></div>`;
   return `<div class="won starry">${won.map(w => tile(...w)).join("")}</div>
     <div id="shareAt"></div><button class="btn" id="seeAll" type="button" aria-expanded="false" aria-controls="dayMore"><span>See results</span><i aria-hidden="true"></i></button>
-    <div id="dayMore" class="hidden"><section class="graph g-right" data-m="${r}"><h3><span>Right answers</span><b>${correct} of ${ROUND}</b></h3><p>${better(rightZ(correct))}</p>${tenLine(correct)}</section>${secs == null ? "" : `<section class="graph g-fast" id="speedChart"><h3><span>Your speed</span></h3><p>${better(speedZ(secs))}</p><div class="pace"><b>${sec}s</b><span>Fastest ${Math.min(...hits).toFixed(1)}s<br>Slowest ${Math.max(...hits).toFixed(1)}s</span></div>${bell(speedZ(secs), BOLT_RULES.map(([m, v], i) => [speedZ(v), i ? speedZ(BOLT_RULES[i - 1][1]) : 3.2, m, i ? v + "s" : `Under ${v}s`]).reverse())}</section>`}<section class="graph g-each"><h3><span>Question by question</span></h3><p>Seconds for each right answer. Shorter is faster. Pink is 8 seconds or more.</p>${eachQ(times)}${facts(BOLT_RULES.map(([m, , how]) => [`${icon("bolt", m, 22)} ${hits.filter(t => boltFor(t) === m).length}`, { g: "under 5 sec", s: "5 to 6.5 sec", b: "6.5 to 8 sec" }[m]]))}</section>
+    <div id="dayMore" class="hidden"><section class="graph g-right" data-m="${r}"><h3><span>Right answers</span><b>${correct} of ${ROUND}</b></h3><p>${better(rightZ(correct))}</p>${tenLine(correct)}</section>${levelCard(from ?? P.xp, from == null ? null : dayPoints(correct, streak), streakSays(streak), correct)}${secs == null ? "" : `<section class="graph g-fast" id="speedChart"><h3><span>Your speed</span></h3><p>${better(speedZ(secs))}</p><div class="pace"><b>${sec}s</b><span>Fastest ${Math.min(...hits).toFixed(1)}s<br>Slowest ${Math.max(...hits).toFixed(1)}s</span></div>${bell(speedZ(secs), BOLT_RULES.map(([m, v], i) => [speedZ(v), i ? speedZ(BOLT_RULES[i - 1][1]) : 3.2, m, i ? v + "s" : `Under ${v}s`]).reverse())}</section>`}<section class="graph g-each"><h3><span>Question by question</span></h3><p>Seconds for each right answer. Shorter is faster. Pink is 8 seconds or more.</p>${eachQ(times)}${facts(BOLT_RULES.map(([m, , how]) => [`${icon("bolt", m, 22)} ${hits.filter(t => boltFor(t) === m).length}`, { g: "under 5 sec", s: "5 to 6.5 sec", b: "6.5 to 8 sec" }[m]]))}</section>
     <p class="fine">Player comparisons are estimates, not live scores.</p><section class="graph g-ans hidden" id="dayAns"><h3><span>Your answers</span></h3><ol class="recap" id="dayRecap"></ol></section></div>`;
 }
 
@@ -121,7 +121,7 @@ function grow(card, from) {
   const place = (v, deep = 6) => { y = v; const cut = card.offsetHeight - v; const r = card.getBoundingClientRect(); line.style.transform = `translate(${r.left + scrollX - side}px, ${r.top + scrollY + v - ROWS * CELL / 2}px)`; card.style.clipPath = `inset(-40px -40px ${cut - deep}px -40px)`; card.style.marginBottom = `${24 - cut}px`; };
   const fleck = (x, n, wide, drop) => { const r = card.getBoundingClientRect(); for (let k = 0; k < n; k++) { const e = document.createElement("i"), z = 4 + 3 * Math.floor(Math.random() * 3), X = r.left + scrollX + 14 + Math.random() * (r.width - 40), Y = r.top + scrollY + y, dx = (Math.random() - .5) * wide, dy = drop * (.3 + Math.random()); e.style.cssText = `width:${z}px;height:${z}px;background:${GOLDS[Math.floor(Math.random() * 3)]};box-shadow:0 0 0 2px #0b0b1c80`; box.appendChild(e); e.animate([{ transform: `translate(${X}px, ${Y}px)`, opacity: 1 }, { transform: `translate(${X + dx}px, ${Y + dy * .3}px)`, opacity: 1, offset: .4 }, { transform: `translate(${X + dx * 1.3}px, ${Y + dy}px) scale(.4)`, opacity: 0 }], { duration: 500 + Math.random() * 400, easing: "steps(9, end)", fill: "both" }).onfinish = () => e.remove(); } };
   const stop = () => { if (over) return; over = true; cancelAnimationFrame(raf); line.remove(); card.style.clipPath = card.style.marginBottom = ""; if (growing === me) growing = null; };
-  const me = { stop, run(to, ms, done) {
+  const me = { stop, at: () => y, run(to, ms, done) {
     const a = y, t0 = performance.now(), melt = 300; let last = 0;
     fleck(null, 10, 40, 34); tone(880, .3, "square", .05, 0, 220); tone(220, ms / 1000, "triangle", .04, .2, 660);
     const step = now => {
@@ -133,8 +133,8 @@ function grow(card, from) {
 }
 function seeResults() { // opens the rest of the results, or folds them away again
   const more = $("dayMore"), b = $("seeAll"), card = cardOf(), open = b.getAttribute("aria-expanded") !== "true", was = card.offsetHeight; clearSlams(); b.setAttribute("aria-expanded", String(open)); b.querySelector("span").textContent = open ? "Hide results" : "See results"; b.classList.toggle("up", open);
-  if (calm) return void more.classList.toggle("hidden", !open);
-  if (open) { more.classList.remove("hidden"); growing = grow(card, () => was); scrollBy({ top: b.getBoundingClientRect().top - Math.min(110, innerHeight * .16), behavior: "smooth" }); growing.run(() => card.offsetHeight, Math.max(3200, Math.min(5500, (card.offsetHeight - was) * 3.2)), () => setTimeout(clearSlams, 950)); return; }
+  if (calm) return void more.classList.toggle("hidden", !open), open && dayPour();
+  if (open) { more.classList.remove("hidden"); growing = grow(card, () => was); scrollBy({ top: b.getBoundingClientRect().top - Math.min(110, innerHeight * .16), behavior: "smooth" }); growing.run(() => card.offsetHeight, Math.max(3200, Math.min(5500, (card.offsetHeight - was) * 3.2)), () => setTimeout(clearSlams, 950)); dayPour(growing); return; }
   more.classList.add("hidden"); const small = card.offsetHeight; more.classList.remove("hidden"); growing = grow(card, () => was); growing.run(() => small, FOLD, () => { more.classList.add("hidden"); setTimeout(clearSlams, 950); });
 }
 function slam({ el, ico, kind, m }, box) {
@@ -156,6 +156,48 @@ function sparks(kind, m, x, y, box, ms) { // gems and glints fly off the crown, 
     e.style.cssText = `width:${w}px;height:${z}px;margin:${-z / 2}px ${-w / 2}px;background:${cols[k % cols.length]};` + (kind === "crown" && k % 3 === 0 ? `background:none;width:4px;height:4px;box-shadow:0 0 0 2px #fffdf2, 6px 0 ${cols[0]}, -6px 0 ${cols[0]}, 0 6px ${cols[0]}, 0 -6px ${cols[0]};` : "box-shadow:0 0 0 2px #0b0b1c90;");
     fly(e, [{ transform: `translate(${x + dx * .15}px, ${y + dy * .15}px) rotate(${turn}deg)`, opacity: 1 }, { transform: `translate(${x + dx * .8}px, ${y + dy * .8 + up * .4}px) rotate(${turn}deg)`, opacity: 1, offset: .55 }, { transform: `translate(${x + dx}px, ${y + dy + up}px) rotate(${turn}deg) scale(.3)`, opacity: 0 }], ms * (.7 + Math.random() * .3));
   }
+}
+
+// ---- the level-up bar. After a daily the graph's bars break off and fly into it, after an Unlimited run the total does
+const rankSays = li => li.top ? "Top rank" : `${li.into.toLocaleString("en-US")} / ${li.need.toLocaleString("en-US")} points`;
+const times = x => x === 2 ? "double points" : `×${x} points`;
+const streakSays = streak => streak > 10 ? `Your ${streak} day streak pays ${times(2)}. Keep it going!` : `${streak > 1 ? `Your ${streak} day streak pays ${times(streakTimes(streak))}. ` : ""}Come back tomorrow for ${times(streakTimes(streak + 1))}.`;
+// flies: how many pieces carry the points over, when it isn't one each
+const levelCard = (xp, gain, note = "", flies = 0) => { const li = levelInfo(xp); return `<section class="graph g-level" data-from="${xp}" data-gain="${gain ?? ""}" data-flies="${flies}"><h3><span class="lname">${title(li.l)}</span><b class="lgain">${gain == null ? "" : `+${gain}`}</b></h3><div class="lbar"><i style="width:${li.part * 100}%"></i></div><p class="lsays">Rank ${li.l}: ${rankSays(li)}</p>${note && gain != null ? `<p class="lnote">${note}</p>` : ""}</section>`; };
+let pouring = null;
+// from: the element each point flies out of, by number. The points are already saved, so leaving or tapping only skips the show
+function pour(card, source, wide) {
+  pouring?.end(); const from = +card.dataset.from, gain = +card.dataset.gain, bar = card.querySelector(".lbar"), fill = bar.firstElementChild; card.dataset.gain = ""; if (!gain) return;
+  const n = +card.dataset.flies || Math.min(gain, 40), at = k => from + Math.round(gain * k / n), GAP = Math.max(45, Math.min(170, 2600 / n)), FLY = 640, timers = [], box = document.createElement("div"); box.className = "slams"; box.setAttribute("aria-hidden", "true"); document.body.appendChild(box);
+  const put = xp => { const li = levelInfo(xp), was = +fill.dataset.l || levelInfo(from).l; fill.dataset.l = li.l; fill.style.width = `${li.part * 100}%`; card.querySelector(".lname").textContent = title(li.l); card.querySelector(".lsays").textContent = `Rank ${li.l}: ${rankSays(li)}`; if (li.l > was) card.classList.add("up"); return li.l > was; };
+  if (put(from), calm) { put(from + gain); box.remove(); return; }
+  const me = pouring = { at: performance.now(), end() { if (pouring === me) pouring = null; timers.forEach(clearTimeout); box.remove(); document.querySelectorAll(".col.gone").forEach(c => c.classList.remove("gone")); put(from + gain); } };
+  const gone = () => !card.isConnected || $("end").classList.contains("hidden") || card.offsetParent === null, later = (f, ms) => timers.push(setTimeout(() => gone() ? me.end() : f(), ms));
+  const launch = k => {
+    const el = source(k), a = el.getBoundingClientRect(), b = bar.getBoundingClientRect(), W = wide ? Math.min(26, a.width) : a.width, H = wide ? 26 : a.height, x0 = a.left + scrollX + (wide ? Math.random() * Math.max(0, a.width - W) : 0), y0 = a.top + scrollY + (wide ? a.height / 2 - 13 : 0), x1 = b.left + scrollX + b.width * Math.max(.03, levelInfo(at(k)).part) - W / 2, y1 = b.top + scrollY + b.height / 2 - H / 2, up = 26 + Math.random() * 26, e = document.createElement("i"), small = 14 / Math.max(W, H);
+    const ink = wide ? ["#ffd43c", "#fff0b0", "#cf9cff"][k % 3] : el.querySelector("path:last-of-type").getAttribute("fill"); e.style.cssText = `width:${W}px;height:${H}px;background:${ink};box-shadow:0 0 0 2px #0b0b1c, inset 0 3px 0 #ffffff80`; box.appendChild(e); if (!wide) el.classList.add("gone");
+    const go = (x, y, sx, sy) => `translate(${x}px, ${y}px) scale(${sx}, ${sy})`; tone(300 + k * 26, .09, "square", .035, 0, 520 + k * 26);
+    e.animate([{ transform: go(x0, y0, 1, 1) }, { transform: go(x0, y0 + 4, 1.15, .86), offset: .14, easing: "ease-out" }, { transform: go(x0 + (x1 - x0) * .25, y0 - up, .8, 1.1), offset: .5, easing: "cubic-bezier(.6, 0, 1, .7)" }, { transform: go(x1, y1, small * 1.6, small) }], { duration: FLY, fill: "both" }).onfinish = () => { if (pouring !== me) return; e.remove(); if (gone()) return me.end(); land(k, x1 + W / 2, y1 + H / 2, ink); };
+  };
+  const land = (k, x, y, ink) => {
+    const up = put(at(k)); tone(520 + k % 24 * 42, .1, "triangle", .1); bar.animate([{ filter: "brightness(1.9)", transform: "scaleY(1.22)" }, { filter: "none", transform: "none" }], { duration: 170, easing: "steps(4, end)" });
+    const bits = up ? 34 : 6; for (let j = 0; j < bits; j++) { const s = document.createElement("i"), a = Math.random() * Math.PI * 2, far = (up ? 50 : 16) + Math.random() * (up ? 120 : 26), z = 4 + 3 * Math.floor(Math.random() * 2); s.style.cssText = `width:${z}px;height:${z}px;background:${up ? GOLDS[j % 3] : ink};box-shadow:0 0 0 2px #0b0b1c80`; box.appendChild(s); s.animate([{ transform: `translate(${x}px, ${y}px)`, opacity: 1 }, { transform: `translate(${x + Math.cos(a) * far}px, ${y + Math.sin(a) * far * .7}px) scale(.4)`, opacity: 0 }], { duration: up ? 800 : 360, easing: "steps(9, end)", fill: "both" }).onfinish = () => s.remove(); }
+    if (up) { sfx.fanfare(); card.animate([{ filter: "brightness(1.8)", scale: 1.03 }, { filter: "none", scale: 1 }], { duration: 380, easing: "steps(6, end)" }); }
+    if (k === n) { document.querySelectorAll(".col.gone").forEach(c => c.classList.remove("gone")); later(me.end, 900); }
+  };
+  const low = card.getBoundingClientRect().bottom + 20 - innerHeight; if (low > 0) scrollBy({ top: low, behavior: "smooth" }); // the whole bar has to be in view first
+  for (let k = 1; k <= n; k++) later(() => launch(k), (low > 0 ? 450 : 120) + k * GAP);
+}
+function dayPour(line) { // waits until the golden line has passed the bar
+  const card = document.querySelector("#day .g-level"); if (!card?.dataset.gain) return; const go = () => pour(card, k => document.querySelector(`#day .col[data-i="${k}"]`)); if (!line) return go();
+  const wait = () => { if (!card.isConnected || card.offsetParent === null) return; if (line === growing && line.at() < card.getBoundingClientRect().bottom - cardOf().getBoundingClientRect().top + 50) return requestAnimationFrame(wait); go(); }; wait();
+}
+// ---- the end of an Unlimited run: the total, the level-up bar, and a little pixel tile for every question
+const TICK = { ok: ["#1f8f4a", "#5fe08a", [[2, 5], [3, 6], [4, 7], [5, 6], [6, 5], [7, 4], [8, 3], [2, 6], [3, 7], [4, 8], [5, 7], [6, 6], [7, 5], [8, 4]]], no: ["#a3263a", "#ff7a8a", [3, 4, 5, 6, 7].flatMap(k => [[k, k], [10 - k, k]])] };
+const tickTile = ok => { const [a, b, dots] = TICK[ok ? "ok" : "no"]; return `<svg viewBox="0 0 11 11" role="img" aria-label="${ok ? "Right" : "Wrong"}" shape-rendering="crispEdges"><path fill="#0b0b1c" d="M1 0H10V1H11V10H10V11H1V10H0V1H1Z"/><path fill="${a}" d="M1 1H10V10H1Z"/><path fill="${b}" d="M1 1H10V2H1Z"/>${dots.map(([x, y]) => `<path fill="#fffdf2" d="M${x} ${y}h1v1h-1z"/>`).join("")}</svg>`; };
+function runCard(grid, from, score) {
+  const oks = grid.map(g => !/🟥|⬛/u.test(g)), n = oks.filter(Boolean).length; $("finalScore").textContent = score.toLocaleString("en-US"); $("grid").innerHTML = oks.map(tickTile).join(""); $("runLevel").innerHTML = levelCard(from, runPoints(score));
+  setTimeout(() => { if (!$("end").classList.contains("hidden") && !$("run").classList.contains("hidden")) pour($("runLevel").firstElementChild, () => $("finalScore").firstElementChild || $("finalScore"), true); }, calm ? 0 : Math.max(0, slideEnd - performance.now()) + 700);
 }
 
 // ---- the man on the big button
