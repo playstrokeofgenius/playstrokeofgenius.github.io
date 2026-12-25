@@ -1,5 +1,5 @@
 // The 30 paintings. One hangs on the home page each day, and only that one can be opened. Tap it to expand, tap again to turn it to pixels.
-// All are public domain. Files are paintings/<key>.jpg (the real one) and paintings/<key>-px.png (the pixel one).
+// All are public domain. Files are images/paintings/<key>.jpg (the real one) and images/paintings/<key>-px.png (the pixel one).
 const PAINTINGS = [
   ["starry", "The Starry Night", "Vincent van Gogh", "1889", "Museum of Modern Art, New York", 0.25], ["pearl", "Girl with a Pearl Earring", "Johannes Vermeer", "about 1665", "Mauritshuis, The Hague", 0.4], ["wave", "The Great Wave off Kanagawa", "Katsushika Hokusai", "about 1831", "Woodblock print, many museums", 0.42],
   ["mona", "Mona Lisa", "Leonardo da Vinci", "about 1503", "The Louvre, Paris", 0.24], ["cafe", "Café Terrace at Night", "Vincent van Gogh", "1888", "Kröller-Müller Museum, Otterlo", 0.55], ["kiss", "The Kiss", "Gustav Klimt", "1908", "Belvedere, Vienna", 0.14],
@@ -19,7 +19,7 @@ function hangPainting() {
   const [k, title, artist, , , focus] = PAINTINGS[ofDay()], b = $("hung"), im = b.querySelector("img"); if (b.dataset.k === k) return; b.dataset.k = k;
   // slide the crop so the best part of the painting (focus: 0 top, 1 bottom) shows in the banner
   const aim = () => { const w = im.clientWidth, h = im.clientHeight, H = im.naturalHeight * w / im.naturalWidth; if (w && H > h) im.style.objectPosition = `50% ${Math.max(0, Math.min(100, (focus * H - h / 2) / (H - h) * 100))}%`; };
-  im.onload = aim; im.src = `paintings/${k}.jpg`; im.alt = ""; b.setAttribute("aria-label", `Painting of the day: ${title} by ${artist}. Tap to expand`); $("hungName").textContent = title; addEventListener("resize", aim);
+  im.onload = aim; im.src = `images/paintings/${k}.jpg`; im.alt = ""; b.setAttribute("aria-label", `Painting of the day: ${title} by ${artist}. Tap to expand`); $("hungName").textContent = title; addEventListener("resize", aim);
 }
 
 // ---- the pop-up. First tap opens the real painting. The next tap turns it to pixels, in a wave that starts where you tapped.
@@ -28,7 +28,7 @@ const popWords = () => { const [, title] = PAINTINGS[popAt]; $("popSwap").textCo
 async function showPainting(n) {
   popAt = (n + N_P) % N_P; popPixel = false; const [k, title, artist, year, place] = PAINTINGS[popAt], run = ++popRun, c = $("popArt"), x = c.getContext("2d");
   $("popText").innerHTML = `<h2>${esc(title)}</h2><p>${esc(artist)}, ${year}<br>${esc(place)}</p>`; popWords(); art = null;
-  let real, px; try { [real, px] = await Promise.all([pic(`paintings/${k}.jpg`), pic(`paintings/${k}-px.png`)]); } catch { if (run === popRun) $("popHint").textContent = "The painting did not load. Close this and tap it again."; return; }
+  let real, px; try { [real, px] = await Promise.all([pic(`images/paintings/${k}.jpg`), pic(`images/paintings/${k}-px.png`)]); } catch { if (run === popRun) $("popHint").textContent = "The painting did not load. Close this and tap it again."; return; }
   if (run !== popRun) return; const w = px.naturalWidth, h = px.naturalHeight, s = Math.max(3, Math.round(640 / Math.max(w, h))); c.width = w * s; c.height = h * s; x.drawImage(real, 0, 0, c.width, c.height);
   const small = document.createElement("canvas"); small.width = w; small.height = h; const sx = small.getContext("2d", { willReadFrequently: true }); sx.drawImage(px, 0, 0); art = { real, px, w, h, s, small, sx, base: sx.getImageData(0, 0, w, h) };
 }

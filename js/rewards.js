@@ -201,7 +201,7 @@ function runCard(grid, from, score) {
 }
 
 // ---- the man on the big button
-const manImg = new Image(); manImg.src = "men/scream.png";
+const manImg = new Image(); manImg.src = "images/men/scream.png";
 function drawMan(t, still) {
   const im = manImg, c = $("man"); if (!im.complete || !im.naturalWidth || !c.offsetParent) return; const n = im.naturalHeight;
   // the host mostly rests, blinks now and then, and lets out a scream every few seconds
