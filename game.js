@@ -290,7 +290,7 @@ function runClock() {
 function nextAsk() { G.i++; setSky(skyFor(G.correct), true); if (V.drip > 0) V.dripOut = V.t; hideBanner(); ask(); const q = G.qs[G.i]; q.golden ? say(line("gold"), "gold") : say(G.i % 3 || V.level === 5 || skyFor(G.correct) === 5 ? line("ask") : `${Math.ceil((skyFor(G.correct) + 1) * C.perColor - EARLY - G.correct)} more for the ${LEVELS[skyFor(G.correct) + 1].name.toLowerCase()} sky!`); }
 
 $("ask").onsubmit = e => {
-  e.preventDefault(); if (!G || G.locked) return; const v = $("guess").value.trim(); if (!v) { $("hint").textContent = "Scream something first!"; $("guess").focus(); return; }
+  e.preventDefault(); if (!G || G.locked) return; const v = $("guess").value.trim(); if (!v) { $("hint").textContent = "At least give it a shot!"; $("guess").focus(); return; }
   const q = G.qs[G.i], now = performance.now();
   if (exact(q, v)) return result(true, now);
   if (typo(q, v)) { // put the right spelling in the box and wait for a second Enter, with the clock still running

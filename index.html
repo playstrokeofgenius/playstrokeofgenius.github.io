@@ -14,7 +14,7 @@
 <meta property="og:description" content="12 questions. 15 seconds each. Get all 12 and it's a masterpiece.">
 <meta name="description" content="A daily trivia game inside The Starry Night, hosted by The Scream. 12 questions, 15 seconds each.">
 <style>
-  :root { --ink: #0b0b1c; --cream: #fbf4dc; --text: #fbf4dc; --muted: #c8cfe6; --gold: #ffd43c; --gilt: #c9962e; --gilt2: #7a5414; --good: #55e0a0; --bad: #ff7d7d; --line: #ffffff2e; --mat: #12275a; --key: #2f55b5; }
+  :root { --ink: #0b0b1c; --cream: #fbf4dc; --text: #fbf4dc; --muted: #c8cfe6; --gold: #ffd43c; --gilt: #c9962e; --gilt2: #7a5414; --good: #55e0a0; --bad: #ff7d7d; --line: #ffffff2e; --mat: #12275a; --key: #2f55b5; --pop: #4dff9a; --edge: 3px 0 var(--ink), -3px 0 var(--ink), 0 3px var(--ink), 0 -3px var(--ink), 2px 2px var(--ink), -2px 2px var(--ink), 2px -2px var(--ink), -2px -2px var(--ink), 4px 6px 0 #00000090; }
   * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
   html { background: #0b1530; }
   body { font: 400 18px/1.4 Shot, ui-monospace, monospace; color: var(--text); min-height: 100vh; display: flex; justify-content: center; padding: 14px 14px 28px; overflow-x: hidden; }
@@ -97,6 +97,7 @@
   :is(#game, #mp) :is(#shout, #mShout), :is(#game, #mp) :is(#giveUp, #mGive) { min-height: 46px; padding: 3px 6px 5px; font-size: 19px; line-height: 1; } :is(#game, #mp) :is(#giveUp, #mGive) { font-size: 17px; }
   :is(#game, #mp) :is(#giveUp, #mGive) { background: #96202c; outline-color: #ff8f86; } /* the red of the speed box on the results page */
   :is(#game, #mp) :is(#shout, #mShout), :is(#game, #mp) #nextBtn { background: linear-gradient(#2f55b59e, #2f55b59e), var(--night, none) 60% 45% / cover var(--key); image-rendering: pixelated; }
+  :is(#game, #mp) :is(#shout, #mShout) { background: linear-gradient(#0f5a2a66, #0f5a2a66), linear-gradient(#1fa04c, #1fa04c), var(--night, none) 60% 45% / cover #1f7a3c; background-blend-mode: normal, color, normal; } /* the same Starry Night, in green */
   @media (max-width: 600px) { .askline { grid-template: "clock clock" auto "guess guess" auto "quit send" auto / minmax(0, 1fr) minmax(0, 3fr); gap: 10px 8px; } :is(#clock, #mClock) { width: 54px; justify-self: end; } :is(#game, #mp) :is(#giveUp, #mGive) { font-size: 15px; padding: 2px 0 4px; } }
   .clock { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .clock svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); } .clock circle { fill: none; stroke: #0b0b1c99; stroke-width: 6; } :is(#timerBar, #mBar) { stroke: var(--cream); stroke-dasharray: 1; }
   .clock.late { color: #ff5a5a; animation: alarm 1s steps(1) infinite; } .clock.late :is(#timerBar, #mBar) { stroke: #ff3b3b; } @keyframes alarm { 50% { opacity: .35; } }
@@ -107,7 +108,7 @@
   .answer { display: grid; gap: 12px; } .two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
   .progress { margin-top: 26px; } .progress .hud { flex-wrap: wrap; margin-bottom: 0; } .dots.round { order: 3; flex: 1 0 100%; gap: 3px; } .dots.round i { flex: 1; width: auto; height: 12px; }
   .hint { min-height: 1.4em; color: var(--gold); font-weight: 700; margin: 8px 0 0 !important; }
-  .verdict { margin: 0 0 18px; } .verdict b { color: var(--good); } .verdict.no b { color: var(--bad); } .verdict b { display: block; font-size: clamp(32px, 9vw, 46px); line-height: 1; margin: 4px 0 6px; overflow-wrap: anywhere; } .verdict small { font-size: 20px; display: block; }
+  .verdict { margin: 0 0 18px; } .verdict b { color: var(--pop); } .verdict.no b { color: #ff4646; } .verdict b { display: block; font-size: clamp(42px, 12.5vw, 62px); line-height: .95; margin: 6px 0 10px; overflow-wrap: anywhere; text-shadow: var(--edge); transform-origin: 0 60%; animation: verdictPop .42s steps(7, end); } @keyframes verdictPop { 0% { transform: scale(.4); } 60% { transform: scale(1.14); } 100% { transform: none; } } .verdict small { font-size: 20px; display: block; }
   .toast { position: fixed; left: 50%; bottom: 18px; z-index: 34; width: max-content; max-width: calc(100vw - 40px); transform: translateX(-50%); background: #7a5414; padding: 8px 14px; font-weight: 700; }
   /* end */
   .big { font-size: 72px; font-weight: 700; color: var(--gold); text-align: center; line-height: 1; text-shadow: 3px 4px var(--ink); } #grid { font-size: 24px; text-align: center; letter-spacing: 3px; margin: 12px 0; line-height: 1.4; } #recap, .recap { list-style: none; margin-top: 8px; } :is(#recap, .recap) li { padding: 9px 0; border-top: 1px solid var(--line); line-height: 1.3; } :is(#recap, .recap) li b { color: var(--good); } :is(#recap, .recap) li.no b { color: var(--bad); }
@@ -128,7 +129,18 @@
   @media (max-width: 480px) { #end .tile > .in { padding: 12px 8px; } #end .graph { padding: 12px 9px 10px; } #end .won { gap: 11px; } }
   footer { font-size: 13px; text-align: center; padding: 4px; color: var(--cream); } footer small { display: block; font-size: 8px; line-height: 1.2; opacity: .3; } footer span { text-shadow: 1px 1px var(--ink); } footer a { color: inherit; }
   @media (max-height: 640px) { .playing header { display: none; } } @media (max-width: 480px) { body { padding: 10px 10px 24px; } .tile > .in { padding: 14px; } .art { height: 64px; } .playing footer { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .lead::before, .lead::after, #popup[open], .clock.late { animation: none; } .melt :is(#qText, #mQ) i { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .lead::before, .lead::after, #popup[open], .clock.late { animation: none; } .melt :is(#qText, #mQ) i, .verdict b, #mp.open #mQ { animation: none !important; } }
+/* phones: the keyboard covers half the screen, so the question, box, clock and buttons all fit in the top half. */
+@media (max-width: 600px) {
+  :is(#game, #mp) :is(#shout, #mShout) { min-height: 58px; font-size: 25px; } :is(#game, #mp) :is(#giveUp, #mGive) { min-height: 58px; font-size: 20px; padding: 3px 0 5px; } .askline, #mPop .askline { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .playing #banner { top: auto; bottom: 92px; }
+  .playing .app { display: flex; flex-direction: column; } .playing header { order: 1; margin-top: 18px; }
+  #game > .in { display: flex; flex-direction: column; padding: 12px 12px 14px; position: relative; } #game #tag:empty { display: none; } #game #qText { order: 1; margin: 0 0 4px; font-size: clamp(26px, 7.6vw, 34px); min-height: 2.2em; } #game #qText.mid { font-size: clamp(25px, 7.2vw, 32px); } #game #qText.long { font-size: clamp(23px, 6.5vw, 29px); }
+  #game #hint { order: 2; margin: 0 0 6px !important; min-height: 1.25em; line-height: 1.25; font-size: 18px; } #game #ask { order: 3; } #game #after { order: 4; } #game .progress { order: 5; margin-top: 18px; } #game #ask.hidden ~ #hint { display: none; } #game #verdict { margin-top: 10px; }
+  #game .askline { gap: 10px 8px; } #game #guess { min-height: 58px; } #game #clock { width: 56px; }
+  /* the clock sits inside the answer box (JVM picked it) */
+  #game .askline { grid-template: "guess guess" auto "quit send" auto / minmax(0, 2fr) minmax(0, 3fr); } #game #clock { grid-area: guess; width: 48px; font-size: 26px; margin-right: 12px; color: var(--ink); text-shadow: none; pointer-events: none; z-index: 1; } #game #guess { padding-right: 68px; } #game #clock circle { stroke: #0b0b1c26; } #game #clock #timerBar { stroke: #2f55b5; } #game #clock.late { color: #c2182c; } #game #clock.late #timerBar { stroke: #d81f35; }
+}
 .graph h3 b { white-space: nowrap; }
 @media (max-width: 360px) { .g-right h3 b { font-size: 24px !important; } .g-right h3 { font-size: 21px; } }
 </style>
@@ -179,7 +191,7 @@
 <script src="questions.js?v=ea8529de"></script>
 <script src="picks.js?v=ee18aa5f"></script>
 <script src="engine.js?v=ebe1a755"></script>
-<script src="spell.js?v=ba607526"></script>
+<script src="spell.js?v=5112352c"></script>
 <script src="fonts.js?v=a80aaeee"></script>
 <script src="voice.js?v=701e2d6e"></script>
 <script src="art.js?v=dbf862cc"></script>
@@ -187,9 +199,9 @@
 <script src="sprites.js?v=86351287"></script>
 <script src="rewards.js?v=87bde6ec"></script>
 <script src="sounds.js?v=57fe201e"></script>
-<script src="game.js?v=b39eb478"></script>
+<script src="game.js?v=c2833076"></script>
 <script src="gallery.js?v=811f9a83"></script>
-<script src="multi.js?v=f2e5f1e5"></script>
+<script src="multi.js?v=523394d5"></script>
 <script src="track.js?v=c5429996"></script>
 <script>hang(); Promise.all([loadArt(), loadStrips()]).then(() => { requestAnimationFrame(drawStage); });</script>
 </body>

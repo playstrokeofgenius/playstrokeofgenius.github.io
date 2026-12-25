@@ -195,8 +195,10 @@ addEventListener("pagehide", () => { if (MP.wire) MP.wire.send({ t: MP.host ? "e
     ${calm ? "#mp i, #mp .hop, #mSeats::before, #mSeats::after, .seat::before { animation: none !important; } .hearts .risk { background-position-x: calc(3 * var(--x)); } .hearts .break { background-position-x: calc(6 * var(--x)); } .who[data-pose=cheer] { background-position-x: calc(3 * var(--w)); }" : ""}
     #mTurn { font-size: 20px; line-height: 1.1; margin: 0; font-weight: 700; color: var(--muted); text-shadow: 2px 2px var(--ink); } #mTurn.me { color: var(--gold); }
     #mp, #mPop { transition: background-color 1.4s linear; } #mPop:not(.snap) { transition: transform .3s steps(8, end), opacity .12s, background-color 1.4s linear; }
-    #mp.open #mQ { color: var(--good); } #mp.open #mQ small { display: block; font-size: 20px; color: var(--text); font-weight: 400; } #mLeave { display: block; margin: 14px auto 0; font: inherit; font-size: 16px; color: var(--muted); background: none; border: 0; padding: 6px 14px; text-decoration: underline; cursor: pointer; }
-    #mWin { text-align: center; } #mWin h2 { font-size: clamp(34px, 11vw, 56px); line-height: 1; margin: 10px 0 14px; color: var(--gold); overflow-wrap: anywhere; } #mList { list-style: none; margin: 0 0 16px; } #mList li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px; border-top: 1px solid var(--line); } @media (max-width: 480px) { #mp .art { display: none; } }`;
+    #mp.open #mQ { color: var(--pop); text-shadow: var(--edge); animation: verdictPop .42s steps(7, end); } #mp.open #mQ small { text-shadow: 2px 2px var(--ink); } #mp.open #mQ small { display: block; font-size: 20px; color: var(--text); font-weight: 400; } #mLeave { display: block; margin: 14px auto 0; font: inherit; font-size: 16px; color: var(--muted); background: none; border: 0; padding: 6px 14px; text-decoration: underline; cursor: pointer; }
+    #mWin { text-align: center; } #mWin h2 { font-size: clamp(34px, 11vw, 56px); line-height: 1; margin: 10px 0 14px; color: var(--gold); overflow-wrap: anywhere; } #mList { list-style: none; margin: 0 0 16px; } #mList li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px; border-top: 1px solid var(--line); } @media (max-width: 480px) { #mp .art { display: none; } }
+    /* phones, on your turn: the pop-up opens at the top and the clock sits in the box, so all of it stays above the keyboard */
+    @media (max-width: 600px) { #mp.me:not(.shown) #mPop:not(.shut) { transform: translate(-50%, -264px); } #mp.me:not(.shown) #mPop { padding: 10px 12px; } #mPop .askline { grid-template: "guess guess" auto "quit send" auto / minmax(0, 2fr) minmax(0, 3fr); } #mAsk #mClock { grid-area: guess; justify-self: end; width: 48px; font-size: 26px; margin-right: 12px; color: var(--ink); text-shadow: none; pointer-events: none; z-index: 1; } #mAsk #mGuess { padding-right: 68px; } #mAsk #mClock circle { stroke: #0b0b1c26; } #mAsk #mClock #mBar { stroke: #2f55b5; } #mAsk #mClock.late { color: #c2182c; } #mAsk #mClock.late #mBar { stroke: #d81f35; } }`;
   document.head.appendChild(css);
   const m = document.createElement("main"); m.id = "mp"; m.className = "tile hidden"; $("game").after(m);
   m.innerHTML = `<div class="in">
@@ -322,7 +324,7 @@ function paintMulti() {
   const s = MP.s; if (!s) return; const me = mine(), my = myTurn();
   if (s.phase === "lobby") { const n = s.players.length; $("mBig").textContent = MP.code; gallery(s); $("mStart").classList.toggle("hidden", !MP.host); $("mStart").disabled = n < 2; $("mWait").textContent = MP.host ? n < 2 ? "Waiting for someone to join with your code." : "" : `Waiting for ${s.players.find(p => p.id === MP.boss)?.name || "the host"} to start.`; return; }
   if (s.phase === "over") { $("mAgain").classList.toggle("hidden", !MP.host); $("mAgain").disabled = s.players.filter(p => p.on && !p.out).length < 2; $("mWait2").textContent = MP.host ? $("mAgain").disabled ? "Everyone else has left." : "" : "The host can start another game."; return; }
-  $("mp").classList.toggle("me", my); row(s); heat(s);
+  $("mp").classList.toggle("me", my); (my && matchMedia("(max-width: 600px)").matches ? $("mAsk").firstElementChild : $("mPop").firstElementChild).append($("mClock")); row(s); heat(s);
   const l = s.last, passed = s.phase === "ask" && s.tried?.length; $("mTurn").classList.toggle("me", my);
   $("mTurn").textContent = s.phase === "ask" ? my ? passed ? "It's your turn! Same question" : "Your question!" : passed ? `Passed to ${nameOf(s.turn)}` : `Question for ${nameOf(s.turn)}` : l?.kind === "pass" ? `${isMe(l.pid) ? "You" : nameOf(l.pid)} ${l.why === "time" ? "ran out of time" : l.why === "left" ? "left" : l.why === "away" ? "stepped away" : "passed"}` : l?.kind === "right" ? isMe(l.pid) ? "Correct!" : `${nameOf(l.pid)} got it!` : l?.kind === "stump" ? "Nobody got it!" : `${nameOf(l?.pid)} left`;
   $("mGuess").placeholder = matchMedia("(pointer: coarse)").matches ? "Tap here and type" : "Type and press Enter";
@@ -345,8 +347,8 @@ $("mLeave").onclick = renderHome;
 $("mCopy").onclick = async () => { const link = window.claude?.use ? MP.code : `${location.href.split("#")[0]}#join=${MP.code}`; try { await navigator.clipboard.writeText(link); $("mCopy").textContent = "Copied!"; } catch { $("mCopy").textContent = MP.code; } setTimeout(() => $("mCopy").textContent = mpCopyText, 1600); };
 const mpCopyText = $("mCopy").textContent = window.claude?.use ? "Copy the code" : "Copy an invite link";
 $("mAsk").onsubmit = e => {
-  e.preventDefault(); const g = $("mGuess").value.trim(), s = MP.s; $("mGuess").focus({ preventScroll: true }); if (!s || !g) return;
-  if (!myTurn() || MP.done) return;
+  e.preventDefault(); const g = $("mGuess").value.trim(), s = MP.s; $("mGuess").focus({ preventScroll: true }); if (!s || !myTurn() || MP.done) return;
+  if (!g) { $("mHint").textContent = "At least give it a shot!"; return; }
   if (exact(s.q, g)) { MP.done = true; hush(); return act({ t: "right", g, secs: MP_SECS - Math.min(MP_SECS, (MP.end - performance.now()) / 1000) }); }
   if (typo(s.q, g)) { $("mGuess").value = answerTo(s.q, g); $("mHint").textContent = `Did you mean ${$("mGuess").value}? Press Enter again.`; return sfx.close(); }
   $("mHint").textContent = "Not it. Try again!"; $("mGuess").select(); sfx.wrong(); shake(); act({ t: "guess", g });
