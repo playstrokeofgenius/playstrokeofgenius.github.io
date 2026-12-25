@@ -1,21 +1,2 @@
-Every font here is free to use on websites. All are under the SIL Open Font License 1.1, except Permanent Marker (Apache 2.0).
-jersey-15: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
-almendra: Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra' Almendra-Italic.ttf: Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra' Almendra-Bold.ttf: Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra' Almendra-BoldItalic.ttf: Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
-atkinson-hyperlegible: Copyright 2020 Braille Institute of America, Inc. AtkinsonHyperlegible-Italic.ttf: Copyright 2020 Braille Institute of America, Inc. AtkinsonHyperlegible-Bold.ttf: Copyright 2020 Braille Institute of America, Inc. AtkinsonHyperlegible-BoldItalic.ttf: Copyright 2020 Braille Institute of America, Inc.
-bangers: Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
-berkshire-swash: Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Berkshire Swash"
-caveat-brush: Copyright 2015 Google Inc. All Rights Reserved.
-chelsea-market: Copyright (c) 2011 by Font Diner, Inc DBA Tart Workshop (diner@fontdiner.com) with Reseved Font Name "Chelsea Market"
-cinzel: Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
-dotgothic16: Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16/)
-federo: Copyright (c) 2011 by Olexa M. Volochay | Cyreal.org. All rights reserved.
-grenze-gotisch: Copyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)
-handjet: Copyright 2018 The Handjet Project Authors (https://github.com/rosettatype/Handjet/)
-im-fell-english: Google Inc.
-limelight: Copyright (c) 2010 by Sorkin Type Co (eben@eyebytes.com) with Reserved Font Name Limelight. This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
-metamorphous: Copyright (c) 2011, Sorkin Type Co (www.sorkintype.com eben@eyebytes.com) with Reserved Font Name "Metamorphous".
-permanent-marker:                                  Apache License
-press-start-2p: Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P"
-rubik-wet-paint: Copyright 2020 The Rubik Filtered Project Authors (https://github.com/NaN-xyz/Rubik-Filtered)
-silkscreen: Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen) Silkscreen-Bold.ttf: Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)
+The font is free to use on websites, under the SIL Open Font License 1.1.
 vt323: Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com)

@@ -159,13 +159,10 @@ function sparks(kind, m, x, y, box, ms) { // gems and glints fly off the crown, 
 }
 
 // ---- the man on the big button
-const MEN = { scream: ["The Scream", "Your host, from Munch's painting"] };
-const manImg = {}; let manNow = LIVE.man; if (!MEN[manNow]) manNow = "scream";
-for (const k in MEN) { manImg[k] = new Image(); manImg[k].src = `men/${k}.png`; }
-function setMan(k) { manNow = MEN[k] ? k : "scream"; drawMan.f = -1; }
+const manImg = new Image(); manImg.src = "men/scream.png";
 function drawMan(t, still) {
-  const im = manImg[manNow], c = $("man"); if (!im.complete || !im.naturalWidth || !c.offsetParent) return; const n = im.naturalHeight;
+  const im = manImg, c = $("man"); if (!im.complete || !im.naturalWidth || !c.offsetParent) return; const n = im.naturalHeight;
   // the host mostly rests, blinks now and then, and lets out a scream every few seconds
-  const u = t % 7, f = still ? 0 : manNow !== "scream" ? Math.floor(t * 3) % 8 : u < 2.6 ? [2, 3, 4, 5, 6, 4, 6, 4, 6, 5, 3, 2][Math.min(11, Math.floor(u * 4.6))] : u % 2.3 < .14 ? 1 : 0;
+  const u = t % 7, f = still ? 0 : u < 2.6 ? [2, 3, 4, 5, 6, 4, 6, 4, 6, 5, 3, 2][Math.min(11, Math.floor(u * 4.6))] : u % 2.3 < .14 ? 1 : 0;
   if (f === drawMan.f) return; drawMan.f = f; if (c.width !== n) c.width = c.height = n; const x = c.getContext("2d"); x.clearRect(0, 0, n, n); x.drawImage(im, f * n, 0, n, n, 0, 0, n, n);
 }

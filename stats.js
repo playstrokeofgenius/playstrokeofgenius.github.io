@@ -1,6 +1,6 @@
-// Who plays, how they do and how long they stay. In the preview this is #stats, with this preview's own plays and sample data.
-// On the live site it is the private page stats.html (private/stats-live.js), which loads the real visits after the owner signs in.
-const STATS = { live: null, here: null, src: null, days: 30, db: null, note: "" };
+// The owner's private numbers (stats.html): who plays, how they do and how long they stay.
+// The page itself is public but empty: Firebase only hands over the visits to the owner's own Google account (see the database rules).
+const STATS = { owner: null, live: null, days: 30, busy: false, note: "" };
 document.head.insertAdjacentHTML("beforeend", `<style>
   #stats { display: none; width: 100%; max-width: 980px; margin: 0 auto; padding: 14px 12px 40px; } body.numbers #stats { display: block; } body.numbers .app { display: none; }
   #stats .panel { background: #111a3a; color: var(--cream); border: 4px solid var(--gilt); box-shadow: 0 0 0 3px var(--ink); padding: 16px; margin: 0; min-width: 0; } #stats h1 { font-size: 30px; line-height: 1.1; margin: 0 0 6px; } #stats h2 { font-size: 22px; line-height: 1.15; margin: 0; } #stats p { font-size: 18px; line-height: 1.3; margin: 4px 0; } #stats .sub { color: #b9c2e2; font-size: 16px; margin: 2px 0 12px; }
@@ -14,26 +14,6 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   @media (max-width: 760px) { .sgrid { grid-template-columns: minmax(0, 1fr); } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile2 b { font-size: 31px; } .bars div { grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 2.4em; } }
 </style>`);
 document.body.insertAdjacentHTML("beforeend", `<main id="stats"></main><div id="sTip" role="status"></div>`);
-
-// ---- where the numbers come from
-async function loadStats() {
-  let db = null; try { db = window.claude && await claude.use("db"); } catch {}
-  if (!db) { STATS.here = []; STATS.live = []; visitSink = async v => { STATS.here = [...STATS.here.filter(x => x.id !== v.id), v]; }; return drawStats(); }
-  STATS.db = db; visitSink = v => db.doc("visits/" + v.id).set(v);
-  const all = async name => { const out = []; let q = db.collection(name); const s = await q.get(); s.docs.forEach(d => out.push(d.data())); return out; };
-  STATS.read = async () => { try { const [a, b] = await Promise.all([all("visits"), all("livedays")]); STATS.here = a.map(cleanVisit).filter(Boolean); STATS.live = b.flatMap(d => d.list || []).map(cleanVisit).filter(Boolean); STATS.note = ""; } catch { STATS.note = "The numbers couldn't be loaded. Try again."; STATS.here ??= []; STATS.live ??= []; } drawStats(); };
-}
-// made-up visits, so the page can be judged before there are real ones
-function sampleVisits() {
-  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, pick = (a, w) => { let x = r() * w.reduce((p, c) => p + c, 0); for (let i = 0; i < a.length; i++) if ((x -= w[i]) < 0) return a[i]; return a[0]; }, out = [], people = [], T = today();
-  for (let k = 0; k < 140; k++) people.push({ p: "S" + (1000 + k * 37 % 8999), skill: .35 + r() * .55, love: Math.pow(r(), 1.6), from: Math.max(T - 60, 1) + Math.floor(Math.pow(r(), .7) * Math.min(T, 60)), dev: pick(["Phone", "Computer", "Tablet"], [62, 31, 7]), tz: pick(["America/Denver", "America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London"], [40, 22, 18, 14, 6]), src: pick(["", "instagram.com", "google.com", "reddit.com"], [60, 20, 12, 8]), streak: 0 });
-  const days = dailyRounds(LIVE, T, rng);
-  for (let d = Math.max(1, T - 59); d <= T; d++) for (const w of people) { if (d < w.from || (d > w.from && r() > .12 + w.love * .8)) { w.streak = 0; continue; } w.streak++;
-    const hour = pick([...Array(24).keys()], [1, 1, 0, 0, 0, 1, 4, 9, 10, 7, 5, 6, 9, 7, 5, 5, 6, 7, 8, 9, 11, 10, 6, 3]), q = days[d - 1].map(q => { const ok = r() < w.skill + (3 - q.d) * .13; return [q.id, ok ? 1 : 0, ok ? Math.round((2 + r() * 7 + q.d * .5) * 10) / 10 : null]; }), done = r() < .88, cut = done ? 12 : 1 + Math.floor(r() * 10); q.forEach((x, i) => { if (i >= cut) x[1] = x[2] = null; });
-    const unl = r() < .35 ? Array.from({ length: 1 + Math.floor(r() * 3) }, () => Math.floor(w.skill * 22 * r())) : [], mp = r() < .12 ? [[2 + Math.floor(r() * 4), Math.floor(r() * 8), r() < .35 ? 1 : 0]] : [];
-    out.push({ id: `s${d}-${w.p}`, p: w.p, first: d === w.from, day: dateOf(d), hour, at: Date.parse(dateOf(d) + "T00:00:00") + hour * 36e5 + r() * 36e5, secs: Math.round(cut * 9 + unl.length * 95 + mp.length * 260 + r() * 60), dev: w.dev, tz: w.tz, from: w.src, streak: w.streak, daily: { n: d, len: 12, done, r: q.filter(x => x[1] === 1).length, q }, unl, mp }); }
-  return out;
-}
 
 // Anyone can send the game's database a record, so each one is checked before it is counted or shown
 function cleanVisit(v) {
@@ -51,10 +31,10 @@ function cols(items, unit, xs, max) { // items: [label, value, tip]
 const bars = (rows, all) => rows.length ? `<div class="bars">${rows.map(([l, v]) => `<div><u>${esc(l)}</u><s style="--v:${v / all * 100}%"></s><span>${sPct(v, all)}</span></div>`).join("")}</div>` : `<p class="sub">Nothing yet.</p>`;
 const panel = (t, sub, body, wide) => `<section class="panel${wide ? " wide" : ""}"><h2>${t}</h2><p class="sub">${sub}</p>${body}</section>`;
 function drawStats() {
-  const el = $("stats"); if (!document.body.classList.contains("numbers")) return; const loading = STATS.live === null; if (!STATS.src) STATS.src = "live";
-  const src = STATS.src === "sample" ? STATS.fake ??= sampleVisits() : STATS[STATS.src] || [], end = today(), start = end - STATS.days + 1, num = v => dayOf(v.day), now = src.filter(v => num(v) >= start && num(v) <= end), before = src.filter(v => num(v) < start && num(v) >= start - STATS.days);
-  const own = !!STATS.owner, bar = `<section class="panel">${own ? "" : `<button class="btn" data-s="home" style="margin-bottom:14px">Back to the game</button>`}<h1>Statistics</h1>${own ? `<p class="sub">Stroke of Genius, live site. Signed in as ${esc(STATS.owner)}.</p>` : ""}<div class="sbar">${own ? `<button class="btn" data-s="again">${STATS.busy ? "Loading" : "Refresh"}</button><button class="btn" data-s="out">Sign out</button>` : [["live", "Live site"], ["here", "This preview"], ["sample", "Sample data"]].map(([k, t]) => `<button class="btn${STATS.src === k ? " on" : ""}" data-src="${k}" aria-pressed="${STATS.src === k}">${t}</button>`).join("")}<i></i>${[[7, "7 days"], [30, "30 days"], [90, "90 days"]].map(([k, t]) => `<button class="btn${STATS.days === k ? " on" : ""}" data-days="${k}" aria-pressed="${STATS.days === k}">${t}</button>`).join("")}</div>${STATS.src === "sample" ? `<p class="sfake">These players are made up. This is only to show how the page will look.</p>` : ""}${STATS.note ? `<p class="sfake">${STATS.note}</p>` : ""}`;
-  if (!now.length) { el.innerHTML = `${bar}<p style="margin-top:16px">${loading ? "Loading the numbers." : STATS.src === "live" ? STATS.owner ? "No visits for these days yet." : "Live numbers are on your private page, playstrokeofgenius.github.io/stats.html, once it is set up. Sample data shows how it will look." : "No plays in this preview for these days yet. Play a round and come back."}</p></section>`; return; }
+  const el = $("stats"); if (!document.body.classList.contains("numbers")) return;
+  const src = STATS.live || [], end = today(), start = end - STATS.days + 1, num = v => dayOf(v.day), now = src.filter(v => num(v) >= start && num(v) <= end), before = src.filter(v => num(v) < start && num(v) >= start - STATS.days);
+  const bar = `<section class="panel"><h1>Statistics</h1><p class="sub">Stroke of Genius, live site. Signed in as ${esc(STATS.owner)}.</p><div class="sbar"><button class="btn" data-s="again">${STATS.busy ? "Loading" : "Refresh"}</button><button class="btn" data-s="out">Sign out</button><i></i>${[[7, "7 days"], [30, "30 days"], [90, "90 days"]].map(([k, t]) => `<button class="btn${STATS.days === k ? " on" : ""}" data-days="${k}" aria-pressed="${STATS.days === k}">${t}</button>`).join("")}</div>${STATS.note ? `<p class="sfake">${STATS.note}</p>` : ""}`;
+  if (!now.length) { el.innerHTML = `${bar}<p style="margin-top:16px">${STATS.live ? "No visits for these days yet." : "Loading the numbers."}</p></section>`; return; }
   const done = now.filter(v => v.daily?.done), began = [...new Map(now.filter(v => v.daily).map(v => [v.p + v.daily.n, v])).values()], wasDone = before.filter(v => v.daily?.done), secs = done.flatMap(v => v.daily.q.map(q => q[2]).filter(x => x != null)), people = sWho(now), back = [...new Set(now.map(v => v.p))].filter(p => now.some(v => v.p === p && !v.first)).length;
   const diff = (a, b) => b ? `was ${b} in the ${STATS.days} days before` : "";
   const tile = (t, v, s) => `<div class="tile2"><span>${t}</span><b>${v}</b><small>${s || "&nbsp;"}</small></div>`;
@@ -82,12 +62,34 @@ function drawStats() {
     ${panel("Who is playing", `Each browser gets a random label, since players never give a name. Latest ${Math.min(30, who.length)} of ${who.length}.`, `<div class="twrap"><table><tr><th>Player</th><th>Last visit</th><th>On</th><th>Near</th><th class="n">Visits</th><th class="n">Days</th><th class="n">Streak</th><th class="n">Avg daily</th><th class="n">Total time</th></tr>${who.slice(0, 30).map(x => `<tr><td>${esc(x.p)}</td><td style="white-space:nowrap">${esc(sDate(x.last.day))}</td><td>${esc(x.last.dev)}</td><td>${esc(place(x.last.tz))}</td><td class="n">${x.n}</td><td class="n">${x.days.size}</td><td class="n">${+x.last.streak || 0}</td><td class="n">${x.r.length ? sAvg(x.r).toFixed(1) : "–"}</td><td class="n">${sTime(x.secs)}</td></tr>`).join("")}</table></div>`, true)}
   </div>`;
 }
-function openStats() { if (G) { G.over = G.locked = true; cancelAnimationFrame(G.raf); } hideBanner(); renderHome(); document.body.classList.remove("dev", "fonts", "logos", "vet"); document.body.classList.add("numbers"); scrollTo(0, 0); drawStats(); STATS.read?.(); }
-function closeStats() { document.body.classList.remove("numbers"); $("sTip").style.display = "none"; if (location.hash === "#stats") history.replaceState(null, "", location.pathname + location.search); renderHome(); }
-$("stats").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.s) return STATS.act ? STATS.act(b.dataset.s) : closeStats(); if (b.dataset.src) STATS.src = b.dataset.src; if (b.dataset.days) { STATS.days = +b.dataset.days; STATS.act?.("days"); } drawStats(); });
+$("stats").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.s) return act(b.dataset.s); if (b.dataset.days) { STATS.days = +b.dataset.days; act("days"); } drawStats(); });
 const sTipOn = e => { const c = e.target.closest?.("[data-tip]"), t = $("sTip"); if (!c) return void (t.style.display = "none"); t.textContent = c.dataset.tip; t.style.display = "block"; const r = c.getBoundingClientRect(), w = t.offsetWidth; t.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2))}px`; t.style.top = `${Math.max(6, (c.firstElementChild?.getBoundingClientRect().top || r.top) - t.offsetHeight - 8)}px`; };
 for (const e of ["pointerover", "focusin", "click"]) $("stats").addEventListener(e, sTipOn); $("stats").addEventListener("pointerleave", () => $("sTip").style.display = "none"); addEventListener("scroll", () => $("sTip").style.display = "none", { passive: true });
-if (!window.PRIVATE_STATS) {
-  addEventListener("hashchange", () => location.hash === "#stats" ? openStats() : document.body.classList.contains("numbers") && closeStats());
-  loadStats().then(() => { if (location.hash === "#stats") STATS.read?.(); }); addEventListener("DOMContentLoaded", () => { if (location.hash === "#stats") openStats(); });
+
+// ---- signing in and loading the visits
+const DB = "https://firestore.googleapis.com/v1/projects/stroke-of-genius-8d594/databases/(default)/documents", MOST = 12000;
+let who = null, have = 0, turn = 0, refused = false;
+const door = (text, button = true) => { $("stats").innerHTML = `<section class="panel" style="max-width:480px;margin:8vh auto 0;text-align:center"><h1>Statistics</h1><p>${esc(text)}</p>${button ? `<button class="btn on" data-s="in" style="margin-top:12px">Sign in with Google</button>` : ""}</section>`; };
+async function load() {
+  const days = STATS.days, my = ++turn, since = Date.now() - (days * 2 + 1) * 864e5, out = []; STATS.busy = true; STATS.note = ""; drawStats();
+  try {
+    const key = await gate.token(); let after = null;
+    do {
+      const r = await fetch(DB + ":runQuery", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "visits" }], where: { fieldFilter: { field: { fieldPath: "at" }, op: "GREATER_THAN_OR_EQUAL", value: { integerValue: String(since) } } }, orderBy: [{ field: { fieldPath: "at" }, direction: "DESCENDING" }, { field: { fieldPath: "__name__" }, direction: "DESCENDING" }], limit: 300, ...(after && { startAt: { values: after, before: false } }) } }) });
+      if (r.status === 403) { if (my === turn) { refused = true; await gate.close(); } return; } if (!r.ok) throw r.status;
+      const page = (await r.json()).filter(x => x.document); for (const { document: d } of page) { let v = null; try { v = cleanVisit(JSON.parse(d.fields.v.stringValue)); } catch {} if (v) out.push(v); }
+      after = page.length === 300 ? [page.at(-1).document.fields.at, { referenceValue: page.at(-1).document.name }] : null;
+    } while (after && out.length < MOST && my === turn);
+    if (my !== turn) return; STATS.live = out; have = days; if (after) STATS.note = `Showing the latest ${out.length} visits only.`;
+  } catch { if (my !== turn) return; STATS.note = "The numbers couldn't be loaded. Press Refresh to try again."; STATS.live ??= []; }
+  STATS.busy = false; drawStats();
 }
+async function act(what) {
+  if (what === "in") { try { await gate.open(); } catch (e) { if (!/popup-closed|cancelled/.test(e?.code || "")) door(e?.code === "auth/popup-blocked" ? "Your browser blocked the sign-in window. Allow pop-ups for this site and try again." : `Sign-in didn't work (${e?.code || "unknown"}). Try again.`); } }
+  if (what === "out") { turn++; await gate.close(); } if (what === "again" && !STATS.busy) load(); if (what === "days" && STATS.days > have) load();
+}
+document.body.classList.add("numbers"); door("Checking who you are.", false);
+const gate = SignIn.start(FIREBASE, user => {
+  if (user) { if (who === user.uid) return; who = user.uid; STATS.owner = user.email; STATS.live = null; have = 0; load(); }
+  else { who = STATS.owner = STATS.live = null; turn++; door(refused ? "That Google account can't see the numbers. Sign in with the owner's account." : "Sign in to see the numbers."); refused = false; }
+});

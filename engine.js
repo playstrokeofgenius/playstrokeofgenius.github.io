@@ -1,5 +1,5 @@
 // Picks questions from the bank using the settings in config.js.
-const LEVEL_NAMES = ["", "Warm-up", "Easy", "Medium", "Hard", "Brutal"], ROUND = 12;
+const ROUND = 12;
 const qid = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 const NUMW = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
 const TENS = { thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
@@ -60,10 +60,6 @@ function cleanConfig(c = {}) {
     mix: base.mix.map((v, i) => num(c.mix?.[i], 0, 100, v)), order: ["shuffle", "waves"].includes(c.order) ? c.order : "ramp",
     seconds: num(c.seconds, 5, 60, 15), perColor: Math.min(5, Math.max(1, Math.round((+c.perColor || 2.4) * 10) / 10)), lives: num(c.lives, 1, 5, 3), golden: num(c.golden, 0, 50, 12), sky: num(c.sky, 0, 6, 1),
     lead: c.lead === "multi" ? "multi" : "daily", // which mode has the big tile on the title page
-    man: ["goya", "cigar"].includes(c.man) ? c.man : "scream",
-    ...Object.fromEntries(["right", "wrong", "tick", "time", "move"].map(k => [k, /^[a-z]+$/.test(c[k] || "") ? c[k] : ""])), // sound cues, see sounds.js
-    logo: /^[a-zA-Z]+$/.test(c.logo || "") ? c.logo : "sixF",
-    font: /^[a-z0-9-]+$/.test(c.font || "") ? c.font : "vt323",
     cats: Object.fromEntries(Object.keys(CATS).map(k => [k, num(c.cats?.[k], 0, 5, 3)])), tweaks: {},
   };
   if (!o.mix.some(Boolean)) o.mix = base.mix;
