@@ -9,7 +9,7 @@ function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) % 429496
 
 // ============ Pictures ============
 // Some questions show a picture. Each is drawn 120 pixels wide, flags 90 tall and everything else 120.
-const PICS = {}, picFile = name => `pics/${name}.png`;
+const PICS = {}, picFile = name => `images/pics/${name}.png`;
 function loadPic(name) { // fetch a picture before it is needed, and try again if the connection drops
   if (!name) return { ok: true }; if (PICS[name]) return PICS[name];
   const p = PICS[name] = { ok: false, src: picFile(name) }, img = new Image(); let tries = 0;

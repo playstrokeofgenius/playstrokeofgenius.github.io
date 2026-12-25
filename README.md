@@ -2,16 +2,59 @@
 
 A daily trivia game inside The Starry Night, hosted by The Scream. Play at https://playstrokeofgenius.github.io/
 
+It is a static site: picking the daily, checking answers and scoring all happen in the player's browser. Everything in this repo is public, including the answers, so never put passwords or private API keys here.
+
 ## What each file does
 
-- `index.html`: the page and its styles
+**Top folder**
+
+- `index.html`: the game page and its styles
+- `stats.html`: the owner's private statistics page
+- `icon.png`, `share.png`: the browser tab icon, and the preview picture for shared links
+
+**`data/`: the files to change most often**
+
 - `config.js`: settings for difficulty, categories and the timer
-- `questions.js`, `picks.js`: the questions, and choices made about them by hand
+- `questions.js`: the questions
+- `picks.js`: choices made by hand: reworded questions, questions turned off, and chosen dailies
+- `voice.js`: what the host says
+
+**`js/`: the code**
+
 - `engine.js`: picks each day's questions; `spell.js`: forgives typos
-- `game.js`: the daily and Unlimited; `setup.js`: game settings; `multi.js`: Online and Party (`peerjs.min.js` connects players)
+- `game.js`: the daily and Unlimited; `setup.js`: game settings; `multi.js`: Online and Party
 - `rewards.js`, `trophies.js`: results page, crowns and the trophy case
-- `art.js`, `paint.js`, `sprites.js`, `gallery.js`: the sky, icons and painting of the day; pictures are in `paintings`, `men`, `banners` and `logos`
-- `sounds.js`, `voice.js`: sound cues, and what the host says
-- `track.js`: anonymous play stats; `stats.html`, `stats.js`, `signin.js`: the owner's private statistics page
+- `art.js`, `paint.js`, `sprites.js`, `gallery.js`: the sky, icons and painting of the day
+- `sounds.js`: sound cues
+- `track.js`: anonymous play stats; `stats.js`: the statistics page
 - `base.js`: small helpers the other files share
+- `vendor/`: other people's code, not edited by hand. `peerjs.min.js` connects players and `signin.js` handles sign-in
+
+**`images/`**
+
+- `paintings/`: the painting of the day, as `name.jpg` (real) and `name-px.png` (pixel version)
+- `men/`: the host, and the multiplayer characters and props
 - `pics/`: pictures for the picture questions
+- `banners/`: button backgrounds
+- `logos/`, `logo-line.png`: two versions of the logo
+
+**`fonts/`**: the lettering and its license
+
+## Adding or changing questions
+
+Each line in `data/questions.js` is `difficulty|question|accepted answers`, under its category:
+
+```
+4|What is the only country whose name starts with the letter O?|Oman
+```
+
+- Difficulty: 1 warm-up, 2 easy, 3 medium, 4 hard, 5 brutal.
+- Separate accepted answers with `/`. The first one is shown to players.
+- Words in brackets are optional: `(Isaac) Newton` accepts both "Newton" and "Isaac Newton".
+- For a picture question, add the picture's name at the end: `3|What is this?|sundial/sun dial|thing-sundial` shows `images/pics/thing-sundial.png`.
+
+To reword an existing question, use `edits` in `data/picks.js`. A question's ID is made from its original wording, so rewording it in `questions.js` cuts it off from its past statistics and from any daily that uses it.
+
+## Running it on your computer
+
+Run `python3 -m http.server 8000` in this folder, then open http://localhost:8000. Visits are only recorded on the live site.
