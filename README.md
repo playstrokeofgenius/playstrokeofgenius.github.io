@@ -25,6 +25,7 @@ It is a static site: picking the daily, checking answers and scoring all happen 
 - `rewards.js`, `trophies.js`: results page, crowns and the trophy case
 - `art.js`, `paint.js`, `sprites.js`, `gallery.js`: the sky, icons and painting of the day
 - `sounds.js`: sound cues
+- `board.js`: the public leaderboard
 - `track.js`: anonymous play stats; `stats.js`: the statistics page
 - `base.js`: small helpers the other files share
 - `vendor/`: other people's code, not edited by hand. `peerjs.min.js` connects players and `signin.js` handles sign-in
