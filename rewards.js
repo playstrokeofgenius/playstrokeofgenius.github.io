@@ -1,6 +1,6 @@
 // Rewards and day results: a streak for days in a row, crowns for right answers, bolts for speed, and the two bell curves.
 const METAL = { m: ["Masterpiece", "#7fb4ff", "#1c3a9c", "#ffffff"], p: ["Platinum", "#a8f0f0", "#3c93a8", "#ffffff"], g: ["Gold", "#ffd43c", "#c07c10", "#fff6c0"], s: ["Silver", "#c3c8d6", "#666d82", "#ffffff"], b: ["Bronze", "#e08a4a", "#8a4418", "#ffd2ac"] };
-const CROWN_RULES = [["m", 12, "12"], ["p", 11, "11"], ["g", 9, "9 or 10"], ["s", 7, "7 or 8"], ["b", 5, "5 or 6"]], POINTS = 10;
+const CROWN_RULES = [["m", 12, "12"], ["p", 10, "10 or 11"], ["g", 8, "8 or 9"], ["s", 6, "6 or 7"], ["b", 4, "4 or 5"]], POINTS = 10;
 const BOLT_RULES = [["g", 5, "under 5 seconds"], ["s", 6.5, "under 6.5 seconds"], ["b", 8, "under 8 seconds"]];
 const SPEED_MIN = 6; // right answers needed before a day gets a speed rating, so one lucky fast answer is not enough
 const crownFor = right => (CROWN_RULES.find(r => right >= r[1]) || [""])[0];
@@ -18,7 +18,7 @@ const iconCache = {};
 function icon(kind, m = "g", size = 24, label = "") {
   if (kind === "crown" && m === "m") kind = "master";
   const key = kind + m; if (!iconCache[key]) {
-    const [, a, k, w] = METAL[m] || ["", "#46506e", "#333b55", "#59648a"], ink = { a, k, w, c: m === "g" ? "#ff5a7a" : "#8fd0ff", R: m === "" ? "#46506e" : "#ff4a5a", B: m === "" ? "#46506e" : "#4aa8ff", r: "#e03a2e", o: "#f58a2a", y: "#ffd84a" }, rows = ICON[kind], W = rows[0].length + 2, H = rows.length + 2, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+    const [, a, k, w] = METAL[m] || ["", "#46506e", "#333b55", "#59648a"], ink = { a, k, w, c: m === "g" ? "#ff5a7a" : m ? "#8fd0ff" : "#59648a", R: m === "" ? "#46506e" : "#ff4a5a", B: m === "" ? "#46506e" : "#4aa8ff", r: "#e03a2e", o: "#f58a2a", y: "#ffd84a" }, rows = ICON[kind], W = rows[0].length + 2, H = rows.length + 2, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     if (kind === "fire" && !m) Object.assign(ink, { r: "#333b55", o: "#46506e", y: "#59648a", w: "#59648a" }); else if (kind === "fire") ink.w = "#fffdf2";
     if (kind === "master") Object.assign(ink, m ? { w: "#fffdf2", y: "#ffd43c", o: "#c07c10", n: "#12205c", b: "#2f62cf", c: "#8fc4ff", Y: "#ffe66a", R: "#ff4a5a", P: "#b070f0", G: "#4fd070", S: "#3f8cff", W: "#fffdf2" } : Object.fromEntries([..."wyonbcYRPGSW"].map(k => [k, "yw".includes(k) ? "#59648a" : "no".includes(k) ? "#333b55" : "#46506e"])));
     const at = (i, j) => rows[j] && rows[j][i] && rows[j][i] !== "."; for (let j = -1; j <= rows.length; j++) for (let i = -1; i < W - 1; i++) { const o = at(i, j); if (!o && !(at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1))) continue; x.fillStyle = o ? ink[rows[j][i]] : "#0b0b1c"; x.fillRect(i + 1, j + 1, 1, 1); }

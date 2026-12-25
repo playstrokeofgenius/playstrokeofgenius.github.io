@@ -1,11 +1,15 @@
 // ============ Multiplayer ============
-// Friends share a four-letter code and each plays as a famous character from books, history or myth. Everyone sees the question; one player at a time has the box and 12 seconds.
+// Friends share a four-letter code and each plays as a famous character from books, history or myth. Everyone sees the question; one player at a time has the box and the clock.
 // A right answer brings a new question for the next player. A miss passes the same question on. When someone gets a passed question, everyone who missed it loses a life; when nobody does, nobody loses one.
 // The last one with lives wins. The player who opens the lobby runs the game: their page keeps the clock and the lives, and sends everyone the state.
+// Party is the same game on one device: every player is local, the wire goes nowhere, and each turn waits for "I'm ready" while the device is passed.
 // Nothing is stored anywhere. A page only talks to the others through a "wire": the preview uses the artifact's live room, the live site connects browsers directly (PeerJS).
-const MP_SECS = 12, MP_LIVES = 5, MP_MAX = 8, MP_GRACE = 1300, MP_AWAY = 7000, MP_RUN = 1300, MP_SHOT = 1500, MP_HEAT = 2; // SHOT: the brush turns, flicks its paint and the question opens. HEAT: right answers in a row for the next color
+const MP_SECS = 12, MP_LIVES = 5, MP_MAX = 8, MP_GRACE = 1300, MP_AWAY = 7000, MP_HOLD = 90000, MP_RUN = 1300, MP_SHOT = 1500, MP_HEAT = 2; // SHOT: the brush turns, flicks its paint and the question opens. HEAT: right answers in a row for the next color
 const CAST = [["Sherlock Holmes", "the detective of Baker Street"], ["Count Dracula", "the vampire"], ["Franken\u00adstein's monster", "from Mary Shelley's book"], ["Alice", "Alice's Adventures in Wonderland"], ["Peter Pan", "from Neverland"], ["Winnie-the-Pooh", "from the Hundred Acre Wood"], ["Robin Hood", "of Sherwood Forest"], ["Isaac Newton", "the scientist with the apple"], ["Cleopatra", "queen of Egypt"], ["King Tut", "pharaoh of Egypt"], ["Genghis Khan", "of the Mongol Empire"], ["Napoleon", "emperor of France"], ["George Washington", "first US president"], ["Mansa Musa", "ruler of Mali"], ["Zeus", "god of the sky"], ["Poseidon", "god of the sea"], ["Abe Lincoln", "16th US president"], ["Marie Curie", "discoverer of radium"]]; // rows of men/cast.png, poses in columns. The storybook characters are drawn as in their first books, which are free to use: no red shirt on Pooh, no bolts on the monster
 const MP_LETTERS = "BCDFGHJKLMNPQRSTVWXZ"; // no vowels, so a code never spells a word
+const mpSet = () => MP.party || HG?.set || MP.s?.set || { secs: MP_SECS, lives: MP_LIVES, level: 0, cats: [] }; // the host chooses in the lobby, and everyone else gets the choice with the state
+const mpSecs = () => mpSet().secs, mpFew = () => MP.party && HG.players.length === 1 ? 1 : 2; // FEW: a game ends with fewer players than this alive
+const mpLives = () => mpSet().lives || 1, mpFree = () => mpSet().lives === 0, hit = p => { if (!mpFree()) p.lives--; return !mpFree(); }; // FREE: a game with unlimited lives goes on until someone ends it, or online, until the host does
 const mpCode = () => Array.from({ length: 4 }, () => MP_LETTERS[Math.floor(Math.random() * MP_LETTERS.length)]).join("");
 const mpClean = s => String(s ?? "").replace(/[^\p{L}\p{N} ._'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 10);
 const MP = { wire: null, code: "", host: false, s: null, end: 0, seen: "", tick: 6, sent: 0, heard: 0, boss: null, busy: false, timers: [] };
@@ -35,39 +39,41 @@ const openWire = (...a) => window.claude?.use ? roomWire(...a) : peerWire(...a);
 // ---- the host's side: the only place where lives, turns and time are decided
 let HG = null;
 const seatOf = from => HG.players.find(p => p.id === from), alive = () => HG.players.filter(p => p.lives > 0);
-function openHost(me, name) { HG = { phase: "lobby", players: [], n: 0, tid: 0, turn: 0, q: null, tried: [], last: null, end: 0, pids: 0, used: null, said: 0, seen: {}, keys: {}, heard: null }; takeSeat(me, name, mpKey, store.get("mp-who", -1)); MP.timers.push(setInterval(hostTick, 200)); }
+function openHost(me, name) { HG = { set: { ...ONLINE, cats: [...ONLINE.cats] }, phase: "lobby", players: [], n: 0, tid: 0, turn: 0, q: null, tried: [], last: null, end: 0, pids: 0, used: null, said: 0, seen: {}, keys: {}, heard: null }; takeSeat(me, name, mpKey, store.get("mp-who", -1)); MP.timers.push(setInterval(hostTick, 200)); }
 function tell() { // everyone gets the whole state every time, so a lost message fixes itself
   const { phase, players, n, tid, turn, last, heard } = HG, q = HG.q && phase !== "lobby" ? { id: HG.q.id, q: HG.q.q, a: HG.q.a, ok: HG.q.ok, show: HG.q.show, cat: HG.q.cat, d: HG.q.d } : null;
-  const s = { phase, players, n, tid, turn, last, heard, q, tried: HG.tried, heat: HG.heat || 0, left: Math.round(HG.end - performance.now()) }; HG.said = performance.now(); MP.wire.send({ t: "state", s }); hearState(JSON.parse(JSON.stringify(s)));
+  const s = { set: HG.set, phase, players, n, tid, turn, last, heard, q, tried: HG.tried, heat: HG.heat || 0, left: Math.round(HG.end - performance.now()) }; HG.said = performance.now(); MP.wire.send({ t: "state", s }); hearState(JSON.parse(JSON.stringify(s)));
 }
 const freeWho = () => CAST.map((_, k) => k).filter(k => !HG.players.some(p => p.who === k && !p.out));
 function takeSeat(from, name, key, who) {
   HG.seen[from] = performance.now(); const old = HG.players.find(p => HG.keys[p.pid] === key && !p.on && !p.out), here = seatOf(from);
   if (old) { old.id = from; old.on = true; } else if (here) { if (!here.on) here.on = true; }
   else {
-    if (HG.phase === "lobby") HG.players = HG.players.filter(p => p.on);
+    if (HG.phase === "lobby" && HG.players.length >= MP_MAX) HG.players = HG.players.filter(p => p.on); // a full lobby gives away the seats of whoever stepped out
     if (HG.players.filter(p => !p.out).length >= MP_MAX) return MP.wire.send({ t: "full", to: from });
     let nice = mpClean(name) || "Player", k = 2; const base = nice; while (HG.players.some(p => p.name.toLowerCase() === nice.toLowerCase())) nice = `${base.slice(0, 8)} ${k++}`;
-    const free = freeWho(), p = { pid: ++HG.pids, id: from, name: nice, who: free.includes(who) ? who : free[Math.floor(Math.random() * free.length)] ?? 0, lives: HG.phase === "lobby" ? MP_LIVES : 0, right: 0, on: true, wait: HG.phase !== "lobby" }; HG.keys[p.pid] = key; HG.players.push(p);
+    const free = freeWho(), p = { pid: ++HG.pids, id: from, name: nice, who: free.includes(who) ? who : free[Math.floor(Math.random() * free.length)] ?? 0, lives: HG.phase === "lobby" ? mpLives() : 0, right: 0, on: true, wait: HG.phase !== "lobby" }; HG.keys[p.pid] = key; HG.players.push(p);
   }
   tell();
 }
 function hostHears(from, m) {
-  if (!HG || !m || typeof m !== "object") return; HG.seen[from] = performance.now(); const p = seatOf(from);
+  if (!HG || !m || typeof m !== "object") return; HG.seen[from] = performance.now(); const p = MP.party ? HG.players.find(p => p.pid === HG.turn) : seatOf(from);
   if (m.t === "hello") return takeSeat(from, m.name, String(m.key), m.who);
   if (!p) return; if (!p.on && !p.out && m.t === "ping") { p.on = true; tell(); }
   if (m.t === "who") { if ((HG.phase === "lobby" || HG.phase === "over") && freeWho().includes(m.who)) { p.who = m.who; tell(); } return; }
   if (m.t === "bye") return quit(p); if (m.t === "gone") return away(p);
+  if (m.t === "ready" && HG.phase === "ready") { HG.phase = "ask"; HG.end = performance.now() + mpSecs() * 1000; return tell(); }
   if (HG.phase !== "ask" || p.pid !== HG.turn || m.tid !== HG.tid) return; const g = String(m.g ?? "").slice(0, 70);
   if (m.t === "type") { MP.wire.send({ t: "typed", tid: HG.tid, g }); return typed({ tid: HG.tid, g }); }
   if (m.t === "guess") { if (exact(HG.q, g)) return; HG.heard = { pid: p.pid, g }; tell(); }
-  if (m.t === "right") { if (!exact(HG.q, g) && !typo(HG.q, g)) return; p.right++; HG.hard++; HG.heat++; const lost = HG.players.filter(x => x.lives > 0 && HG.tried.includes(x.pid)); lost.forEach(x => x.lives--); const over = alive().length < 2;
-    HG.last = { kind: "right", pid: p.pid, a: answerTo(HG.q, g), lost: lost.map(x => x.pid), over, secs: Math.round(Math.min(MP_SECS, Math.max(.1, +m.secs || MP_SECS)) * 10) / 10, open: true }; HG.next = over ? "over" : "new"; HG.from = p.pid; pause(lost.length ? 3900 : 2800); }
+  if (m.t === "right") { if (!exact(HG.q, g) && !typo(HG.q, g)) return; p.right++; HG.hard++; HG.heat++; const lost = HG.players.filter(x => x.lives > 0 && HG.tried.includes(x.pid)).filter(hit); const over = alive().length < mpFew();
+    HG.last = { kind: "right", pid: p.pid, a: answerTo(HG.q, g), lost: lost.map(x => x.pid), over, secs: Math.round(Math.min(mpSecs(), Math.max(.1, +m.secs || mpSecs())) * 10) / 10, open: true }; HG.next = over ? "over" : "new"; HG.from = p.pid; pause(lost.length ? 3900 : 2800); }
   if (m.t === "miss") miss(p, m.why === "pass" ? "pass" : "time");
 }
 function pause(ms) { HG.phase = "show"; HG.heard = null; HG.end = performance.now() + ms; tell(); }
-function after(pid) { const all = HG.players, at = all.findIndex(p => p.pid === pid); for (let k = 1; k <= all.length; k++) { const p = all[(at + k) % all.length]; if (p.lives > 0) return p; } return null; }
+function after(pid) { const all = HG.players, at = all.findIndex(p => p.pid === pid); for (let k = 1; k <= all.length; k++) { const p = all[(at + k) % all.length]; if (p.lives > 0 && (p.on || !mpFree())) return p; } return null; } // with unlimited lives nobody drops out, so whoever stepped away is skipped
 function miss(p, why) { // nobody pays yet: that waits until someone gets this question, or everyone has had it
+  if (mpFew() === 1) { const lost = hit(p) ? [p.pid] : []; HG.last = { kind: "stump", pid: p.pid, why, open: true, lost, over: p.lives < 1 }; HG.heat = 0; HG.next = p.lives < 1 ? "over" : "new"; HG.from = p.pid; return pause(3400); } // playing alone, every miss costs a life
   if (p.lives > 0) HG.tried.push(p.pid); let next = after(p.pid); for (let k = 0; next && HG.tried.includes(next.pid); k++) next = k < HG.players.length ? after(next.pid) : null;
   if (next) { HG.last = { kind: "pass", pid: p.pid, why, next: next.pid }; HG.next = "pass"; return pause(1700); }
   HG.last = { kind: "stump", pid: p.pid, why, open: true }; HG.hard = Math.max(0, HG.hard - 4); HG.heat = 0; HG.next = "new"; HG.from = HG.first; pause(3400); // too hard for everyone, so the next ones ease off
@@ -77,32 +83,34 @@ function quit(p) { // left for good
   const mine = HG.phase === "ask" && HG.turn === p.pid; p.on = false; p.out = true; if (p.lives <= 0) return tell(); p.lives = 0;
   if (alive().length < 2) { HG.last = { kind: "left", pid: p.pid, open: true, over: true }; HG.next = "over"; return pause(2400); } mine ? miss(p, "left") : tell();
 }
-function away(p) { if (!p.on) return; p.on = false; if (HG.phase === "lobby") HG.players = HG.players.filter(x => x !== p); tell(); }
+function away(p) { if (!p.on) return; p.on = false; tell(); } // in the lobby the seat is kept for MP_HOLD, so a phone that goes to sleep comes back to it
 function newQuestion() {
-  const level = endlessLevel(LIVE, HG.hard, Math.random); if (HG.used.size > BANK.length * .6) HG.used = new Set([...HG.used].slice(-200));
-  HG.q = drawOne(LIVE, pools(LIVE), level, Math.random, HG.used, {}); HG.n++; HG.tried = []; const mine = new Set(store.get("seen", [])); mine.add(HG.q.id); store.set("seen", [...mine].slice(-900));
+  if (MP.party) { HG.q = chosenDraw(MP.party.cats, MP.party.level, HG.used, HG.q?.cat); HG.used.add(HG.q.id); MP.party.asked.push(HG.q.id); HG.n++; HG.tried = []; store.set("seen", [...new Set([...store.get("seen", []), HG.q.id])].slice(-900)); return; }
+  const { cats, level: fixed } = mpSet(), level = fixed || endlessLevel(LIVE, HG.hard, Math.random), own = cats.length || fixed; if (!own && HG.used.size > BANK.length * .6) HG.used = new Set([...HG.used].slice(-200));
+  HG.q = own ? chosenDraw(cats, level, HG.used, HG.q?.cat) : drawOne(LIVE, pools(LIVE), level, Math.random, HG.used, {}); HG.used.add(HG.q.id); (HG.asked ??= []).push(HG.q.id); HG.n++; HG.tried = []; const mine = new Set(store.get("seen", [])); mine.add(HG.q.id); store.set("seen", [...mine].slice(-900));
 }
 function hostStart() {
-  HG.players = HG.players.filter(p => p.on && !p.out); if (HG.players.length < 2) return tell();
-  HG.players.forEach(p => Object.assign(p, { lives: MP_LIVES, right: 0, wait: false })); HG.n = HG.hard = HG.heat = 0; HG.last = null;
-  HG.used = new Set([...store.get("seen", []), ...[-1, 0, 1].flatMap(d => dailyRound(LIVE, today() + d, rng).map(q => q.id))]); // never gives away the daily
-  const p = HG.players[Math.floor(Math.random() * HG.players.length)], run = HG.phase === "lobby" ? MP_RUN : 0; newQuestion(); HG.first = p.pid; turnTo(p, run + MP_SHOT);
+  HG.players = HG.players.filter(p => p.on && !p.out); if (HG.players.length < mpFew()) return tell();
+  HG.players.forEach(p => Object.assign(p, { lives: mpLives(), right: 0, wait: false })); HG.n = HG.hard = HG.heat = 0; HG.last = null;
+  HG.used = new Set([...(MP.party ? MP.party.asked ??= [] : mpSet().cats.length || mpSet().level ? HG.asked ??= [] : store.get("seen", [])), ...dailyIds()]);
+  const p = HG.players[MP.party ? 0 : Math.floor(Math.random() * HG.players.length)], run = HG.phase === "lobby" ? MP_RUN : 0; newQuestion(); HG.first = p.pid; turnTo(p, run + MP_SHOT);
 }
-function turnTo(p, lead) { HG.phase = "ask"; HG.turn = p.pid; HG.tid++; HG.heard = null; HG.end = performance.now() + MP_SECS * 1000 + lead; p.on ? tell() : miss(p, "away"); }
+function turnTo(p, lead) { HG.phase = MP.party ? "ready" : "ask"; HG.turn = p.pid; HG.tid++; HG.heard = null; HG.end = performance.now() + mpSecs() * 1000 + lead; p.on ? tell() : miss(p, "away"); }
 function hostTick() {
   if (!HG) return; const now = performance.now();
   for (const p of HG.players) if (p.on && p.id !== MP.wire.me && now - (HG.seen[p.id] || 0) > MP_AWAY) away(p);
+  if (HG.phase === "lobby") { const here = HG.players.filter(p => p.on || now - (HG.seen[p.id] || 0) < MP_HOLD); if (here.length < HG.players.length) { HG.players = here; tell(); } }
   if (HG.phase === "ask" && now > HG.end + MP_GRACE) miss(HG.players.find(p => p.pid === HG.turn), "time"); // their page never answered
   else if (HG.phase === "show" && now > HG.end) {
     const next = HG.next === "pass" ? HG.players.find(p => p.pid === HG.last.next && p.lives > 0) || after(HG.turn) : after(HG.from ?? HG.turn);
-    if (HG.next === "over" || !next) { HG.phase = "over"; tell(); } else if (alive().length < 2) { HG.phase = "over"; tell(); }
+    if (HG.next === "over" || !next) { HG.phase = "over"; tell(); } else if (alive().length < mpFew()) { HG.phase = "over"; tell(); }
     else if (HG.next === "new") { newQuestion(); HG.first = next.pid; turnTo(next, MP_SHOT); } else turnTo(next, MP_SHOT);
   }
   if (now - HG.said > 2000) tell();
 }
 
 // ---- every player's side
-const mine = () => MP.s?.players.find(p => p.id === MP.wire?.me), myTurn = () => MP.s?.phase === "ask" && mine()?.pid === MP.s.turn;
+const mine = () => MP.s?.players.find(p => MP.party ? p.pid === MP.s.turn : p.id === MP.wire?.me), myTurn = () => MP.s?.phase === "ask" && mine()?.pid === MP.s.turn;
 const act = m => { m.tid = MP.s?.tid; MP.host ? hostHears(MP.wire.me, m) : MP.wire?.send(m); };
 function hear(from, m) {
   if (!m || typeof m !== "object") return; if (MP.host) return hostHears(from, m);
@@ -137,7 +145,7 @@ function mpWatch() { // a player checks in every two seconds, and notices when t
   if (MP.host || !MP.wire) return; MP.wire.send({ t: "ping" }); const quiet = performance.now() - MP.heard;
   if (quiet > 20000) mpFail("Lost the connection to the host."); else if (quiet > 6000) { $("mHint").textContent = "Reconnecting..."; hello(); }
 }
-function closeWire() { MP.timers.forEach(clearInterval); MP.timers = []; cancelAnimationFrame(MP.raf); MP.visit = null; MP.busy = false; const w = MP.wire; MP.wire = null; MP.s = null; MP.seen = ""; HG = null; if (w) w.close(); document.body.classList.remove("mpgo"); }
+function closeWire() { MP.timers.forEach(clearInterval); MP.timers = []; cancelAnimationFrame(MP.raf); MP.visit = null; MP.busy = false; const w = MP.wire; MP.wire = null; MP.s = null; MP.seen = ""; MP.party = null; HG = null; if (w) w.close(); document.body.classList.remove("mpgo"); }
 function leaveLobby() { if (MP.wire) MP.wire.send({ t: MP.host ? "end" : "bye" }); closeWire(); }
 function mpFail(text) { closeWire(); hush(); hideBanner(); mpDoor(); mpNote(text); }
 addEventListener("pagehide", () => { if (MP.wire) MP.wire.send({ t: MP.host ? "end" : "gone" }); });
@@ -157,6 +165,10 @@ addEventListener("pagehide", () => { if (MP.wire) MP.wire.send({ t: MP.host ? "e
     @keyframes mpHurt { 0% { background-position-x: calc(4 * var(--w)); transform: translateX(calc(-2px * var(--k))); } 33% { background-position-x: calc(4 * var(--w)); transform: translateX(calc(2px * var(--k))); } 66%, 100% { background-position-x: calc(4 * var(--w)); transform: none; } }
     @keyframes mpTurn { 0% { background-position-x: 0; transform: none; } 20% { background-position-x: var(--w); transform: none; } 40% { background-position-x: 0; transform: translateY(calc(-2px * var(--k))); } 60%, 100% { background-position-x: 0; transform: none; } }
     @keyframes mpRun { 0% { background-position-x: calc(5 * var(--w)); transform: translateY(calc(-1px * var(--k))); } 50%, 100% { background-position-x: 0; transform: none; } }
+    /* Online or Party, and the party setup */
+    .picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 16px 0 6px; } .picks button { overflow: hidden; font: inherit; color: var(--cream); cursor: pointer; padding: 18px 0 16px; border: 3px solid var(--ink); outline: 3px solid var(--cream); margin: 3px; box-shadow: inset 0 4px 0 #ffffff40, inset 0 -5px 0 #00000045; text-shadow: 2px 2px var(--ink); } #pOnline { background: #2f55b5; } #pParty { background: #a3342b; } .picks button:focus-visible { outline: 3px solid var(--gold) !important; outline-offset: 0 !important; }
+    .picks b { display: block; font-size: clamp(30px, 9vw, 46px); line-height: 1; margin: 12px 0 6px; } .picks small { font-size: clamp(14px, 4vw, 20px); white-space: nowrap; letter-spacing: -.3px; } .crew { display: block; --k: 3; width: calc(72px * var(--k)); height: calc(60px * var(--k)); margin-left: calc(50% - 36px * var(--k)); background: 0 0 / calc(288px * var(--k)) 100% no-repeat; image-rendering: pixelated; animation: mpCrew 1.4s steps(4) infinite; } @keyframes mpCrew { to { background-position-x: calc(-288px * var(--k)); } } @media (max-width: 600px) { .crew { --k: 2; } } @media (max-width: 389px) { .picks { gap: 8px; } } @media (max-width: 370px) { .crew { --k: 1.6; } }
+    #mReady { min-height: 62px; font-size: 25px; } #mp:not(.ready) #mReady, #mp.ready #mAsk, #mp.ready #mClock, #mp.ready #mSay { display: none; } #mp.ready #mPop { text-align: center; } #mp.ready .phead { justify-content: center; } #mp.ready #mPop #mQ { font-size: clamp(34px, 10vw, 48px); color: var(--gold); margin-bottom: 14px; min-height: 0; } #mp.ready #mHint { display: block; }
     /* the lobby is a gallery: eighteen pictures, and whoever is picked climbs out of theirs */
     .mbar { display: flex; gap: 8px; } .mbar .btn { flex: 1 1 0; min-width: 0; font-size: clamp(17px, 5vw, 22px); padding-left: 6px; padding-right: 6px; } #mWait:empty { display: none; }
     #mSeats { list-style: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin: 10px 0 16px; padding: 12px 6px 4px; position: relative; overflow: hidden; border: 3px solid var(--ink); background: linear-gradient(#0000 0 8px, #ffffff0d 8px 10px, #0000 10px), linear-gradient(#3a2340, #54304c); }
@@ -193,7 +205,7 @@ addEventListener("pagehide", () => { if (MP.wire) MP.wire.send({ t: MP.host ? "e
     #mSay[data-tail=right] i { left: 100%; top: 50%; border-width: 11px 0 11px 13px; margin: -11px 0 0 1px; border-left-color: var(--ink); } #mSay[data-tail=right] i + i { border-width: 7px 0 7px 9px; margin: -7px 0 0 -2px; border-left-color: var(--cream); }
     #mTyped::after { content: ""; display: inline-block; width: 11px; height: 20px; vertical-align: -3px; margin-left: 2px; background: #2f55b5; animation: mpCaret 1s steps(2, jump-none) infinite; } @keyframes mpCaret { to { opacity: 0; } } #mp.me #mSay, #mp.shown #mSay, #mPop.shut ~ #mSay, #mp:not(.me) #mAsk, #mp.shown #mAsk, #mp.shown #mClock { display: none; }
     #mHeat { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 10px 0 0; font-size: 16px; color: var(--muted); } #mHeat i { width: 14px; height: 14px; border: 2px solid var(--ink); outline: 1px solid #ffffff40; background: #0b0b1c80; } #mHeat span { margin-right: 6px; }
-    .hearts { display: flex; justify-content: center; margin-top: 3px; --h: 1.5; } .hearts i { display: block; width: calc(11px * var(--h)); height: calc(10px * var(--h)); background: url(men/hearts.png) 0 0 / calc(77px * var(--h)) 100% no-repeat; image-rendering: pixelated; --x: calc(-11px * var(--h)); }
+    .hearts { display: flex; justify-content: center; margin-top: 3px; --h: 1.5; } .hearts.many { --h: 1 !important; flex-wrap: wrap; width: 55px; margin: 3px auto 0; } .hearts i { display: block; width: calc(11px * var(--h)); height: calc(10px * var(--h)); background: url(men/hearts.png) 0 0 / calc(77px * var(--h)) 100% no-repeat; image-rendering: pixelated; --x: calc(-11px * var(--h)); }
     .hearts .on { animation: mpBeat 1.5s steps(1, end) infinite; animation-delay: calc(var(--n) * .11s); } .hearts .on.last { animation-duration: .7s; } @keyframes mpBeat { 0% { background-position-x: 0; } 10% { background-position-x: var(--x); } 20% { background-position-x: 0; } 28% { background-position-x: var(--x); } 38% { background-position-x: 0; } 62% { background-position-x: calc(2 * var(--x)); } 70%, 100% { background-position-x: 0; } }
     .hearts .risk { animation: mpRisk .5s steps(1, end) infinite; } @keyframes mpRisk { 0% { background-position-x: calc(3 * var(--x)); transform: translateX(-1px); } 50%, 100% { background-position-x: calc(3 * var(--x)); transform: translateX(1px); } }
     .hearts .off { background-position-x: calc(6 * var(--x)); } .hearts .break { animation: mpBreak 1.1s steps(1, end) .8s both; } @keyframes mpBreak { 0% { background-position-x: calc(3 * var(--x)); transform: scale(1.25); } 22% { background-position-x: calc(4 * var(--x)); transform: scale(1.4); } 45% { background-position-x: calc(5 * var(--x)); transform: scale(1.25) translateY(2px); } 65% { background-position-x: calc(5 * var(--x)); transform: translateY(8px); opacity: .6; } 80%, 100% { background-position-x: calc(6 * var(--x)); transform: none; opacity: 1; } }
@@ -210,23 +222,28 @@ addEventListener("pagehide", () => { if (MP.wire) MP.wire.send({ t: MP.host ? "e
   document.head.appendChild(css);
   const m = document.createElement("main"); m.id = "mp"; m.className = "tile hidden"; $("game").after(m);
   m.innerHTML = `<div class="in">
-    <section id="mDoor"><h2>Multiplayer</h2><p class="how">Take turns with ${MP_SECS} seconds and ${MP_LIVES} lives each. Miss, and the question passes on. If someone else gets it, everyone who missed it loses a life. Last one standing wins.</p>
+    <section id="mPick"><h2 class="center">Multiplayer</h2><div class="picks"><button id="pOnline"><i class="crew" style="background-image:url(men/online.png)"></i><b>Online</b><small>Multiple devices</small></button><button id="pParty"><i class="crew" style="background-image:url(men/party.png)"></i><b>Party</b><small>One device</small></button></div></section>
+    <section id="mParty" class="hidden setup"><h2>Party</h2><p class="how">Pass one device around and take turns.</p>
+      <h3>Players</h3><div class="opts o8" data-set="players">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div>
+      ${catsHtml()}${dropHtml("pMore", "More settings", moreHtml(false))}
+      <button class="btn go begin" id="pStart">Start the party</button></section>
+    <section id="mDoor" class="hidden"><h2>Online</h2><p class="how">Take turns answering. Miss, and the question passes on. If someone else gets it, everyone who missed it loses a life. Last one standing wins. Whoever starts the lobby picks the categories and settings.</p>
       <label for="mName">Your name</label><input class="mfield" id="mName" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Up to 10 letters">
       <button class="btn go" id="mOpen" style="margin-top:16px">Start a lobby</button>
       <form id="mJoin" autocomplete="off"><label for="mCode">Or join a friend's lobby</label><div class="mrow" style="margin-top:0"><input class="mfield" id="mCode" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Code"><button class="btn">Join</button></div></form>
       <p id="mNote" aria-live="polite"></p></section>
-    <section id="mLobby" class="hidden"><h2 class="center">Your code</h2><b id="mBig"></b><div class="mbar"><button class="btn quiet" id="mCopy">Copy</button><button class="btn go" id="mStart">Start game</button></div><p class="center how" id="mWait"></p><p class="center how">Tap a character to play as them.</p><ul id="mSeats"></ul></section>
+    <section id="mLobby" class="hidden"><h2 class="center">Your code</h2><b id="mBig"></b><div class="mbar"><button class="btn quiet" id="mCopy">Copy</button><button class="btn go" id="mStart">Start game</button></div><div class="setup hidden" id="mRules"><button class="btn quiet more" id="mMore" type="button" aria-expanded="false" aria-controls="mMoreBox"><span>Game settings</span><i></i></button></div><div class="setnow" id="mSetNow"></div><div class="setup hidden" id="mMoreBox">${catsHtml() + moreHtml(true)}</div><p class="center how" id="mWait"></p><p class="center how">Tap a character to play as them.</p><ul id="mSeats"></ul></section>
     <section id="mPlay" class="hidden"><div id="mArena"><div id="mBrush" aria-hidden="true"><i></i><i class="turn"><i class="bru"><i class="tip"></i></i></i></div><ul id="mRow"></ul>
-      <div id="mPop" class="shut"><div class="phead"><p id="mTurn" aria-live="polite"></p><div class="clock" id="mClock"><canvas id="mBar" aria-hidden="true"></canvas><span id="mSecs"></span></div></div><h2 id="mQ"></h2>
+      <div id="mPop" class="shut"><div class="phead"><p id="mTurn" aria-live="polite"></p><div class="clock" id="mClock"><canvas id="mBar" aria-hidden="true"></canvas><span id="mSecs"></span></div></div><h2 id="mQ"></h2><button class="btn go" id="mReady" type="button">I'm ready</button>
       <form class="answer" id="mAsk" autocomplete="off"><div class="askline"><input id="mGuess" type="text" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" maxlength="70"><button class="btn" id="mShout">Submit</button><button class="btn quiet" id="mGive" type="button">Give up</button></div></form><p class="hint" id="mHint" aria-live="polite"></p></div><div id="mSay"><p id="mTyped"></p><i></i><i></i></div></div><p id="mHeat"></p></section>
-    <section id="mWin" class="hidden"><div id="mCrown"></div><i class="who" id="mHero" data-pose="cheer"></i><h2 id="mWho"></h2><ol id="mList"></ol><button class="btn go" id="mAgain">Play again</button><p class="how" id="mWait2"></p></section>
+    <section id="mWin" class="hidden"><div id="mCrown"></div><i class="who" id="mHero" data-pose="cheer"></i><h2 id="mWho"></h2><ol id="mList"></ol><button class="btn go" id="mAgain">Play again</button><button class="btn quiet hidden" id="mSetup" style="margin-top:10px">Change game settings</button><p class="how" id="mWait2"></p></section>
     <button id="mLeave">Leave</button></div>`;
 })();
 const mpNote = t => { $("mNote").textContent = t; };
-const mpPart = id => ["mDoor", "mLobby", "mPlay", "mWin"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+const mpPart = id => ["mPick", "mParty", "mDoor", "mLobby", "mPlay", "mWin"].forEach(s => $(s).classList.toggle("hidden", s !== id));
 addEventListener("resize", () => { if (MP.s && !$("mPlay").classList.contains("hidden")) { row(MP.s); if (MP.s.phase === "ask") placeSay(MP.s.turn); } });
 function mpDoor(code = "") { mpPart("mDoor"); mpNote(""); $("mName").value = store.get("mp-name", ""); if (code) $("mCode").value = code; $("mLeave").textContent = "Back"; setSky(0, true); show("mp"); scrollTo(0, 0); }
-const nameOf = pid => MP.s.players.find(p => p.pid === pid)?.name || "Someone", isMe = pid => mine()?.pid === pid;
+const nameOf = pid => MP.s.players.find(p => p.pid === pid)?.name || "Someone", isMe = pid => !MP.party && mine()?.pid === pid;
 const names = pids => { const a = pids.map(p => isMe(p) ? "you" : nameOf(p)).sort((x, y) => (y === "you") - (x === "you")), t = a.length < 3 ? a.join(" and ") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`; return t[0].toUpperCase() + t.slice(1); };
 const wear = (el, who, pose) => { el.style.setProperty("--c", who); if (el.dataset.pose !== pose) el.dataset.pose = pose; };
 // Both lists keep their elements between updates, so a new state never restarts an animation.
@@ -236,7 +253,7 @@ function gallery(s) {
   box.classList.remove("off");
   [...box.children].forEach((li, k) => {
     const p = s.players.find(p => p.who === k && !p.out), was = li.dataset.pid || "", now = p ? String(p.pid) : ""; li.classList.toggle("me", !!p && isMe(p.pid));
-    const b = li.querySelector("b"), t = p ? p.name : CAST[k][0], sm = p ? p.id === (MP.boss || MP.wire?.me) ? "Host" : isMe(p.pid) ? "You" : "Ready" : ""; if (b.textContent !== t) b.textContent = t; b.classList.toggle("long", !!p && t.length > 7); b.classList.toggle("wide", !p && /\S{8}/.test(t)); li.querySelector("small").textContent = sm; li.firstChild.setAttribute("aria-label", p ? `${p.name} is ${CAST[k][0]}` : `Play as ${CAST[k].join(", ")}`);
+    const b = li.querySelector("b"), t = p ? p.name : CAST[k][0], sm = p ? p.id === (MP.boss || MP.wire?.me) ? "Host" : isMe(p.pid) ? "You" : p.on ? "Ready" : "Away" : ""; if (b.textContent !== t) b.textContent = t; b.classList.toggle("long", !!p && t.length > 7); b.classList.toggle("wide", !p && /\S{8}/.test(t)); li.querySelector("small").textContent = sm; li.firstChild.setAttribute("aria-label", p ? `${p.name} is ${CAST[k][0]}` : `Play as ${CAST[k].join(", ")}`);
     if (was === now) return; li.dataset.pid = now; li.classList.toggle("full", !!p); li.classList.toggle("pop", !!p); li.querySelector(".who").dataset.pose = p ? "idle" : "still"; if (p) { sfx.move?.(); setTimeout(() => greet(li), 950); }
   });
 }
@@ -252,14 +269,14 @@ function row(s) {
   const box = $("mRow"), list = s.players.filter(p => !p.wait || !p.out), l = s.last, showing = s.phase === "show"; 
   [...box.children].forEach(li => { if (!list.some(p => String(p.pid) === li.dataset.pid)) li.remove(); });
   list.forEach((p, at) => {
-    let li = [...box.children].find(x => x.dataset.pid === String(p.pid)); if (!li) { li = document.createElement("li"); li.style.setProperty("--at", at); li.dataset.fresh = 1; li.dataset.pid = p.pid; li.dataset.lives = p.lives; li.innerHTML = `<i class="who"></i><b class="${p.name.length > 7 ? "long" : ""}">${esc(p.name)}</b><small></small><span class="hearts" role="img">${Array.from({ length: MP_LIVES }, (_, n) => `<i style="--n:${n}"></i>`).join("")}</span>`; }
+    let li = [...box.children].find(x => x.dataset.pid === String(p.pid)); if (!li) { li = document.createElement("li"); li.style.setProperty("--at", at); li.dataset.fresh = 1; li.dataset.pid = p.pid; li.dataset.lives = p.lives; li.innerHTML = `<i class="who"></i><b class="${p.name.length > 7 ? "long" : ""}">${esc(p.name)}</b><small></small><span class="hearts" role="img">${Array.from({ length: mpFree() ? 0 : mpLives() }, (_, n) => `<i style="--n:${n}"></i>`).join("")}</span>`; }
     if (box.children[at] !== li) box.insertBefore(li, box.children[at] || null);
     const [x, y] = standAt(at, list.length), spot = `${Math.round(x)},${Math.round(y)}`; if (li.dataset.spot !== spot) { li.dataset.spot = spot; li.style.left = `${Math.round(x)}px`; li.style.top = `${Math.round(y)}px`; }
     if (li.dataset.fresh) { delete li.dataset.fresh; li.dataset.in = 1; setTimeout(() => { delete li.dataset.in; li.classList.remove("in"); }, 1100); }
-    const had = +li.dataset.lives, now = !showing && s.phase === "ask" && p.pid === s.turn, risk = s.phase !== "over" && p.lives > 0 && s.tried?.includes(p.pid) && !l?.open; if (p.lives !== had) { li.dataset.lives = p.lives; li.dataset.broke = p.lives < had ? p.lives : ""; } else if (!showing) li.dataset.broke = "";
+    const had = +li.dataset.lives, now = (s.phase === "ask" || s.phase === "ready") && p.pid === s.turn, risk = !mpFree() && s.phase !== "over" && p.lives > 0 && s.tried?.includes(p.pid) && !l?.open; if (p.lives !== had) { li.dataset.lives = p.lives; li.dataset.broke = p.lives < had ? p.lives : ""; } else if (!showing) li.dataset.broke = "";
     li.className = `seat${now ? " now" : ""}${p.lives <= 0 && !(showing && li.dataset.broke !== "") ? " dead" : ""}${isMe(p.pid) ? " me" : ""}${li.dataset.in ? " in" : ""}`;
     const hurt = showing && (l.lost?.includes(p.pid) || l.kind === "pass" && l.pid === p.pid); wear(li.firstChild, p.who, showing && l.kind === "right" && l.pid === p.pid ? "cheer" : hurt ? "hurt" : p.lives <= 0 ? "still" : now ? "turn" : "idle");
-    li.querySelector("small").textContent = p.wait ? "Next game" : p.lives <= 0 ? "Out" : p.on ? "" : "Away"; const h = li.querySelector(".hearts"); h.classList.toggle("hidden", !!p.wait); h.setAttribute("aria-label", `${p.lives} lives`);
+    li.querySelector("small").textContent = p.wait ? "Next game" : p.lives <= 0 ? "Out" : p.on ? "" : "Away"; const h = li.querySelector(".hearts"); h.classList.toggle("hidden", !!p.wait); h.setAttribute("aria-label", `${p.lives} lives`); h.classList.toggle("many", mpLives() > 5); if (mpFree()) li.querySelector("small").textContent = `${p.right} right`;
     [...h.children].forEach((e, n) => { const c = n < p.lives ? risk && n === p.lives - 1 ? "risk" : p.lives === 1 ? "on last" : "on" : li.dataset.broke === String(n) ? "break" : "off"; if (e.className !== c) e.className = c; });
   });
 }
@@ -302,18 +319,24 @@ let typeAt = 0, typeLater; // what you type goes to everyone, at most about ten 
 function sendTyping() { clearTimeout(typeLater); const go = () => { if (!myTurn() || MP.done) return; typeAt = performance.now(); act({ t: "type", g: $("mGuess").value }); }, wait = 100 - (performance.now() - typeAt); wait > 0 ? typeLater = setTimeout(go, wait) : go(); }
 // the whole lobby shares one sky: right answers in a row bring the next color, a question nobody gets takes it back to blue
 const heatSky = h => Math.min(LEVELS.length - 1, Math.floor((h || 0) / MP_HEAT));
-function heat(s) { const l = heatSky(s.heat), html = `<span>${s.heat ? `Lobby streak ${s.heat}` : "Lobby streak"}</span>` + KEYS.map((c, k) => `<i${k <= l ? ` style="background:${c}"` : ""}></i>`).join(""); if ($("mHeat").dataset.t !== html) { $("mHeat").dataset.t = html; $("mHeat").innerHTML = html; } $("mArena").style.setProperty("--paint", ["#4f86f0", "#f5bd2b", "#3fb85a", "#ea4335", "#a55be8", "#ff6fc4"][l]); }
+function heat(s) { const l = heatSky(s.heat), html = `<span>${s.heat ? `${MP.party ? "Streak" : "Lobby streak"} ${s.heat}` : MP.party ? "Streak" : "Lobby streak"}</span>` + KEYS.map((c, k) => `<i${k <= l ? ` style="background:${c}"` : ""}></i>`).join(""); if ($("mHeat").dataset.t !== html) { $("mHeat").dataset.t = html; $("mHeat").innerHTML = html; } $("mArena").style.setProperty("--paint", ["#4f86f0", "#f5bd2b", "#3fb85a", "#ea4335", "#a55be8", "#ff6fc4"][l]); }
 function mpWrite(text) { const q = $("mQ"); q.className = text.length > 70 ? "long" : text.length > 42 ? "mid" : ""; q.textContent = text; q.style.fontSize = ""; for (let z = parseFloat(getComputedStyle(q).fontSize); z > 20 && q.scrollWidth > q.clientWidth; z--) q.style.fontSize = `${z - 1}px`; }
 
 // something changed: a new screen, a new turn, or an answer came in
+const mpCanEnd = s => MP.host && mpFree() && !!s && s.phase !== "over" && s.phase !== "lobby";
 function mpStep(s, was) {
-  hush(); $("mLeave").textContent = "Leave";
-  if (s.phase === "lobby") { hideBanner(); if ($("mp").classList.contains("hidden")) show("mp"); mpPart("mLobby"); return paintMulti(); }
+  hush(); $("mLeave").textContent = mpCanEnd(s) ? "End the game" : "Leave";
+  if (s.phase === "lobby") { hideBanner(); if ($("mp").classList.contains("hidden")) show("mp"); mpPart("mLobby"); $("mp").classList.remove("open", "shown", "me"); setSky(0, true, true); document.querySelectorAll("#mSeats .full .who").forEach(w => w.dataset.pose = "idle"); return paintMulti(); }
+  if (s.phase === "ready") { // the device goes to the next player, and the clock waits for them
+    const tid = s.tid, visit = MP.visit, el = $("mPop"), ok = () => MP.visit === visit && MP.s?.tid === tid && MP.s.phase === "ready"; hideBanner(); if ($("mp").classList.contains("hidden")) show("mp"); if ($("mPlay").classList.contains("hidden")) { $("mRow").innerHTML = ""; el.classList.add("snap"); } mpPart("mPlay"); shut(s.turn); paintMulti(); setSky(heatSky(s.heat), true, true); $("mGuess").value = "";
+    const open = () => { if (!ok()) return; $("mp").classList.remove("open", "shown"); $("mp").classList.add("ready"); el.classList.add("snap"); shut(s.turn); void el.offsetWidth; el.classList.remove("snap"); mpWrite(s.players.length > 1 ? nameOf(s.turn) : "Ready?"); el.style.setProperty("--py", "0px"); el.classList.remove("shut"); tone(520, .08, "triangle", .1); $("mReady").focus({ preventScroll: true }); };
+    return calm ? open() : void setTimeout(() => { if (ok()) fire(s.turn, open); }, 60);
+  }
   if (s.phase === "ask") {
-    const run = was === "lobby0" && !calm, late = s.left < MP_SECS * 1000 - 200, visit = MP.visit, tid = s.tid, ok = () => MP.visit === visit && MP.s?.tid === tid && MP.s.phase === "ask"; $("mGuess").value = ""; $("mHint").textContent = ""; $("mClock").classList.remove("late"); MP.tick = 6; MP.done = false; MP.typed = ""; $("mTyped").textContent = "";
+    const run = was.startsWith("lobby") && !calm, late = MP.party || s.left < mpSecs() * 1000 - 200, visit = MP.visit, tid = s.tid, ok = () => MP.visit === visit && MP.s?.tid === tid && MP.s.phase === "ask"; $("mGuess").value = ""; $("mHint").textContent = ""; $("mClock").classList.remove("late"); MP.tick = 6; MP.done = false; MP.typed = ""; $("mTyped").textContent = "";
     const go = () => {
-      if (!ok()) return; if ($("mp").classList.contains("hidden")) show("mp"); if ($("mPlay").classList.contains("hidden")) { $("mRow").innerHTML = ""; $("mPop").classList.add("shut", "snap"); } mpPart("mPlay"); paintMulti(); shut(s.turn); setSky(heatSky(s.heat), true, true);
-      const open = () => { if (!ok()) return; const el = $("mPop"); el.classList.add("snap"); shut(s.turn); void el.offsetWidth; el.classList.remove("snap"); $("mp").classList.remove("open", "shown"); mpWrite(s.q.q); placeSay(s.turn); el.classList.remove("shut"); if (myTurn()) { tone(660, .09, "triangle", .16); tone(990, .16, "triangle", .16, .09); $("mGuess").focus({ preventScroll: true }); } else tone(520, .08, "triangle", .1); };
+      if (!ok()) return; if ($("mp").classList.contains("hidden")) show("mp"); if ($("mPlay").classList.contains("hidden")) { $("mRow").innerHTML = ""; $("mPop").classList.add("shut", "snap"); } mpPart("mPlay"); paintMulti(); if (!MP.party) shut(s.turn); setSky(heatSky(s.heat), true, true);
+      const open = () => { if (!ok()) return; const el = $("mPop"); if (!MP.party) { el.classList.add("snap"); shut(s.turn); void el.offsetWidth; el.classList.remove("snap"); } $("mp").classList.remove("open", "shown", "ready"); mpWrite(s.q.q); placeSay(s.turn); el.classList.remove("shut"); if (myTurn()) { tone(660, .09, "triangle", .16); tone(990, .16, "triangle", .16, .09); $("mGuess").focus({ preventScroll: true }); } else tone(520, .08, "triangle", .1); };
       late || calm ? open() : setTimeout(() => { if (ok()) fire(s.turn, open); }, run ? 60 : 0);
     };
     if (run) { gallery(s); $("mSeats").classList.add("off"); document.querySelectorAll("#mSeats .full .who").forEach(w => w.dataset.pose = "run"); [523, 659, 784].forEach((f, i) => tone(f, .12, "square", .06, i * .12)); $("mStart").disabled = true; setTimeout(go, MP_RUN); } else go();
@@ -325,49 +348,67 @@ function mpStep(s, was) {
     if (l.kind === "right") { sfx.right(Math.min(12, s.players.find(p => p.pid === l.pid)?.right || 1)); if (lost.length) setTimeout(() => { if (MP.s?.tid !== s.tid) return; if (lost.some(isMe)) { shake(); sfx.wrong(); } else tone(180, .16, "square", .05); }, 850); }
     else if (l.kind === "stump") { sfx.wrong(); }
     else { l.why === "time" ? sfx.time() : sfx.wrong(); if (me) shake(); }
-    const cost = l.kind === "stump" ? "No lives lost" : dead.length ? `${esc(names(dead))} ${dead.length > 1 || isMe(dead[0]) ? "are" : "is"} out!` : lost.length ? `${esc(names(lost))} ${lost.length > 1 || isMe(lost[0]) ? "lose" : "loses"} a life` : l.kind === "right" ? `${l.secs.toFixed(1)} seconds` : "";
+    const cost = mpFree() ? l.kind === "right" ? `${l.secs.toFixed(1)} seconds` : "" : l.kind === "stump" && !lost.length ? "No lives lost" : l.kind === "stump" && MP.party ? dead.length ? "That was your last life" : "You lose a life" : dead.length ? `${esc(names(dead))} ${dead.length > 1 || isMe(dead[0]) ? "are" : "is"} out!` : lost.length ? `${esc(names(lost))} ${lost.length > 1 || isMe(lost[0]) ? "lose" : "loses"} a life` : l.kind === "right" ? `${l.secs.toFixed(1)} seconds` : "";
     if (l.open) { $("mp").classList.add("open"); $("mQ").className = ""; $("mQ").style.fontSize = ""; $("mQ").innerHTML = `<small>${l.kind === "right" ? `${me ? "Yes! It is" : "It is"}` : "The answer was"}</small>${esc(l.a || s.q.show)}<small>${cost}</small>`; $("mGuess").value = ""; }
     return paintMulti();
   }
   if (s.phase === "over") {
-    if (was && mine() && !mine().wait && typeof track === "function") track("multi", [s.players.filter(p => !p.wait).length, mine().right, mine().lives > 0 ? 1 : 0]);
-    const won = s.players.find(p => p.lives > 0), rest = [...s.players].filter(p => !p.wait).sort((a, b) => b.lives - a.lives || b.right - a.right), go = () => {
-      hideBanner(); $("mp").classList.remove("open", "shown", "me"); $("mPop").classList.add("shut"); mpPart("mWin"); $("mCrown").innerHTML = won ? icon("crown", isMe(won.pid) ? "m" : "g", 84) : ""; $("mWho").textContent = !won ? "Nobody wins" : isMe(won.pid) ? "You win!" : `${won.name} wins!`;
+    const inIt = s.players.filter(p => !p.wait && !p.out), best = Math.max(...inIt.map(p => p.right)), top = mpFree() ? inIt.filter(p => p.right === best) : null, tie = top?.length > 1, won = top ? tie ? null : top[0] : s.players.find(p => p.lives > 0), rest = [...s.players].filter(p => !p.wait).sort((a, b) => b.lives - a.lives || b.right - a.right), go = () => {
+      hideBanner(); $("mp").classList.remove("open", "shown", "me"); $("mPop").classList.add("shut"); mpPart("mWin"); $("mCrown").innerHTML = won ? icon("crown", isMe(won.pid) ? "m" : "g", 84) : ""; $("mWho").textContent = MP.party && s.players.length === 1 ? `${s.players[0].right} right!` : tie ? "It's a tie!" : !won ? "Nobody wins" : isMe(won.pid) ? "You win!" : `${won.name} wins!`;
       $("mList").innerHTML = rest.map(p => `<li><b>${esc(p.name)}${isMe(p.pid) ? " (you)" : ""}</b><span>${p.right} right</span></li>`).join(""); paintMulti(); $("mHero").classList.toggle("hidden", !won); if (won) wear($("mHero"), won.who, "cheer"); };
+    if (was && !MP.party && mine() && !mine().wait && typeof track === "function") track("multi", [s.players.filter(p => !p.wait).length, mine().right, won && isMe(won.pid) ? 1 : 0]);
+    if (was && MP.party && s.players.length > 1) count({ parties: 1 }); if (was && !MP.party && mine() && !mine().wait) count({ games: 1, wins: won && isMe(won.pid) ? 1 : 0 }); if (was) checkAwards();
     if (!was) show("mp"); go(); if (won && isMe(won.pid)) { splatter(140); sfx.fanfare(); }
   }
 }
 // the parts that can change at any moment
 function paintMulti() {
   const s = MP.s; if (!s) return; const me = mine(), my = myTurn();
-  if (s.phase === "lobby") { const n = s.players.length; $("mBig").textContent = MP.code; gallery(s); $("mStart").classList.toggle("hidden", !MP.host); $("mStart").disabled = n < 2; $("mWait").textContent = MP.host ? n < 2 ? "Waiting for someone to join with your code." : "" : `Waiting for ${s.players.find(p => p.id === MP.boss)?.name || "the host"} to start.`; return; }
-  if (s.phase === "over") { $("mAgain").classList.toggle("hidden", !MP.host); $("mAgain").disabled = s.players.filter(p => p.on && !p.out).length < 2; $("mWait2").textContent = MP.host ? $("mAgain").disabled ? "Everyone else has left." : "" : "The host can start another game."; return; }
+  if (s.phase === "lobby") { const n = s.players.filter(p => p.on).length; $("mBig").textContent = MP.code; gallery(s); $("mStart").classList.toggle("hidden", !MP.host); $("mRules").classList.toggle("hidden", !MP.host); if (MP.host) onlinePaint(); else mpSetNow(mpSet()); $("mStart").disabled = n < 2; $("mWait").textContent = MP.host ? n < 2 ? "Waiting for someone to join with your code." : "" : `Waiting for ${s.players.find(p => p.id === MP.boss)?.name || "the host"} to start.`; return; }
+  if (s.phase === "over") { $("mSetup").classList.toggle("hidden", !MP.host); if (MP.party) { $("mAgain").classList.remove("hidden"); $("mAgain").disabled = false; $("mWait2").textContent = ""; return; } $("mAgain").classList.toggle("hidden", !MP.host); $("mAgain").disabled = s.players.filter(p => p.on && !p.out).length < 2; $("mWait2").textContent = MP.host ? $("mAgain").disabled ? "Everyone else has left." : "" : "The host can start another game."; return; }
   $("mp").classList.toggle("me", my); (my && matchMedia("(max-width: 600px)").matches ? $("mAsk").firstElementChild : $("mPop").firstElementChild).append($("mClock")); row(s); heat(s);
   const l = s.last, passed = s.phase === "ask" && s.tried?.length; $("mTurn").classList.toggle("me", my);
-  $("mTurn").textContent = s.phase === "ask" ? my ? passed ? "It's your turn! Same question" : "Your question!" : passed ? `Passed to ${nameOf(s.turn)}` : `Question for ${nameOf(s.turn)}` : l?.kind === "pass" ? `${isMe(l.pid) ? "You" : nameOf(l.pid)} ${l.why === "time" ? "ran out of time" : l.why === "left" ? "left" : l.why === "away" ? "stepped away" : "passed"}` : l?.kind === "right" ? isMe(l.pid) ? "Correct!" : `${nameOf(l.pid)} got it!` : l?.kind === "stump" ? "Nobody got it!" : `${nameOf(l?.pid)} left`;
+  const solo = s.players.length === 1; $("mTurn").textContent = s.phase === "ready" ? solo ? `Question ${s.n}` : "Pass it to" : MP.party && s.phase === "ask" ? solo ? "Your question!" : `${nameOf(s.turn)}${s.tried?.length ? ", same question" : "'s question"}` : MP.party && solo ? l?.kind === "right" ? "Correct!" : l?.why === "time" ? "Out of time!" : "You passed" : s.phase === "ask" ? my ? passed ? "It's your turn! Same question" : "Your question!" : passed ? `Passed to ${nameOf(s.turn)}` : `Question for ${nameOf(s.turn)}` : l?.kind === "pass" ? `${isMe(l.pid) ? "You" : nameOf(l.pid)} ${l.why === "time" ? "ran out of time" : l.why === "left" ? "left" : l.why === "away" ? "stepped away" : "passed"}` : l?.kind === "right" ? isMe(l.pid) ? "Correct!" : `${nameOf(l.pid)} got it!` : l?.kind === "stump" ? "Nobody got it!" : `${nameOf(l?.pid)} left`;
   $("mGuess").placeholder = matchMedia("(pointer: coarse)").matches ? "Tap here and type" : "Type and press Enter";
   if (s.phase === "show" && l?.kind === "pass") $("mHint").textContent = `Same question goes to ${isMe(l.next) ? "you" : nameOf(l.next)}`;
-  if (!my && s.phase === "ask") $("mHint").textContent = s.heard ? `${nameOf(s.heard.pid)} tried "${s.heard.g}"` : me?.wait ? "You're in the next game." : !(me?.lives > 0) ? "You're out. Keep watching!" : s.tried?.includes(me.pid) ? "If someone gets this, you lose a life." : "";
+  if (s.phase === "ready") $("mHint").textContent = `${s.tried?.length ? "Same question. " : ""}You get ${mpSecs()} seconds.`;
+  if (!my && s.phase === "ask") $("mHint").textContent = s.heard ? `${nameOf(s.heard.pid)} tried "${s.heard.g}"` : me?.wait ? "You're in the next game." : mpFree() ? "" : !(me?.lives > 0) ? "You're out. Keep watching!" : s.tried?.includes(me.pid) ? "If someone gets this, you lose a life." : "";
 }
 function mpClockRun() {
   cancelAnimationFrame(MP.raf); const step = () => {
-    const s = MP.s; if (!s || s.phase !== "ask") return; const left = Math.min(MP_SECS, Math.max(0, (MP.end - performance.now()) / 1000)), n = Math.ceil(left), my = myTurn();
-    drawRing($("mBar"), left, MP_SECS); $("mSecs").textContent = n; if (n && n <= 5 && n < MP.tick) { $("mClock").classList.add("late"); MP.tick = n; if (my && !MP.done) sfx.tick(n); }
-    if (left <= 0) { if (my && !MP.done) { const g = $("mGuess").value.trim(); MP.done = true; hush(); g && (exact(s.q, g) || typo(s.q, g)) ? act({ t: "right", g, secs: MP_SECS }) : act({ t: "miss", why: "time" }); } return; }
+    const s = MP.s; if (!s || s.phase !== "ask") return; const left = Math.min(mpSecs(), Math.max(0, (MP.end - performance.now()) / 1000)), n = Math.ceil(left), my = myTurn();
+    drawRing($("mBar"), left, mpSecs()); $("mSecs").textContent = n; if (n && n <= 5 && n < MP.tick) { $("mClock").classList.add("late"); MP.tick = n; if (my && !MP.done) sfx.tick(n); }
+    if (left <= 0) { if (my && !MP.done) { const g = $("mGuess").value.trim(); MP.done = true; hush(); g && (exact(s.q, g) || typo(s.q, g)) ? act({ t: "right", g, secs: mpSecs() }) : act({ t: "miss", why: "time" }); } return; }
     MP.raf = requestAnimationFrame(step);
   }; MP.raf = requestAnimationFrame(step);
 }
-$("hMulti").onclick = () => slide(() => mpDoor());
+const mpPick = () => { mpPart("mPick"); $("mLeave").textContent = "Back"; setSky(0, true); show("mp"); scrollTo(0, 0); };
+$("hMulti").onclick = mpPick; $("pOnline").onclick = () => mpDoor(); $("pParty").onclick = partyDoor; // these pages open right away, with no slide
+// ---- Party: the setup page, then a game where everyone shares this device
+const PARTY = { players: 2, secs: MP_SECS, level: 3, ...store.get("party-set", {}), lives: MP_LIVES, cats: [] };
+const partyPaint = setupPage($("mParty"), PARTY, "pMore", s => $("pMore").querySelector("small").textContent = setLine(s), () => store.set("party-set", { players: PARTY.players, secs: PARTY.secs, level: PARTY.level }));
+function partyDoor() { mpPart("mParty"); partyPaint(); $("mLeave").textContent = "Back"; setSky(0, true); show("mp"); scrollTo(0, 0); }
+function partyStart() {
+  closeWire(); const kept = PARTY.who || [], who = [...kept, ...CAST.map((_, k) => k).filter(k => !kept.includes(k)).sort(() => Math.random() - .5)]; PARTY.who = null; Object.assign(MP, { party: { ...PARTY }, host: true, code: "", visit: {}, wire: { me: "here", send() {}, close() {} } });
+  HG = { phase: "lobby", players: Array.from({ length: PARTY.players }, (_, k) => ({ pid: k + 1, id: "here", name: `Player ${k + 1}`, who: who[k], lives: mpLives(), right: 0, on: true, wait: false })), n: 0, tid: 0, turn: 0, q: null, tried: [], last: null, end: 0, used: null, said: 0, seen: {}, keys: {}, heard: null };
+  MP.timers.push(setInterval(hostTick, 200)); hostStart();
+}
+// ---- Online: the host's settings sit in the lobby, and everyone there sees them change
+const ONLINE = { secs: MP_SECS, level: 0, ...store.get("online-set", {}), lives: MP_LIVES, cats: [] };
+const mpSetNow = s => { const html = `${MP.host ? "" : `<p>${esc(catNames(s.cats))}</p>`}${setIcons(s)}`; if ($("mSetNow").dataset.t !== html) $("mSetNow").innerHTML = $("mSetNow").dataset.t = html; }; // right below the tile. Guests can't open it, so theirs names the categories too
+const onlinePaint = setupPage($("mMoreBox"), ONLINE, "mMore", mpSetNow, () => { store.set("online-set", { secs: ONLINE.secs, level: ONLINE.level }); if (HG?.phase === "lobby") { HG.set = { ...ONLINE, cats: [...ONLINE.cats] }; HG.players.forEach(p => p.lives = mpLives()); tell(); } });
+function toLobby() { if (!HG) return; HG.players = HG.players.filter(p => !p.out); HG.players.forEach(p => Object.assign(p, { lives: mpLives(), right: 0, wait: false })); Object.assign(HG, { phase: "lobby", last: null, q: null, tried: [], heat: 0 }); $("mMoreBox").classList.remove("hidden"); $("mMore").setAttribute("aria-expanded", true); tell(); scrollTo(0, 0); } // everyone who hasn't left comes along, even whoever is away for a moment
+$("pStart").onclick = () => slide(partyStart); $("mSetup").onclick = () => { if (!MP.party) return toLobby(); PARTY.who = HG.players.map(p => p.who); closeWire(); partyDoor(); }; $("mReady").onclick = () => act({ t: "ready" });
 $("mOpen").onclick = () => enterLobby(true); $("mJoin").onsubmit = e => { e.preventDefault(); enterLobby(false, $("mCode").value.trim().toUpperCase()); };
 $("mName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("mCode").value ? $("mJoin").requestSubmit() : $("mCode").focus(); } });
 $("mStart").onclick = $("mAgain").onclick = () => { if (MP.host && HG) hostStart(); };
-$("mLeave").onclick = renderHome;
+$("mLeave").onclick = () => mpCanEnd(MP.s) ? (hush(), HG.phase = "over", tell()) : MP.wire || !$("mPick").classList.contains("hidden") ? renderHome() : (closeWire(), mpPick());
 $("mCopy").onclick = async () => { const link = window.claude?.use ? MP.code : `${location.href.split("#")[0]}#join=${MP.code}`; try { await navigator.clipboard.writeText(link); $("mCopy").textContent = "Copied!"; } catch { $("mCopy").textContent = MP.code; } setTimeout(() => $("mCopy").textContent = mpCopyText, 1600); };
 const mpCopyText = $("mCopy").textContent = window.claude?.use ? "Copy the code" : "Copy an invite link";
 $("mAsk").onsubmit = e => {
   e.preventDefault(); const g = $("mGuess").value.trim(), s = MP.s; $("mGuess").focus({ preventScroll: true }); if (!s || !myTurn() || MP.done) return;
   if (!g) { $("mHint").textContent = "At least give it a shot!"; return; }
-  if (exact(s.q, g)) { MP.done = true; hush(); return act({ t: "right", g, secs: MP_SECS - Math.min(MP_SECS, (MP.end - performance.now()) / 1000) }); }
+  if (exact(s.q, g)) { MP.done = true; hush(); return act({ t: "right", g, secs: mpSecs() - Math.min(mpSecs(), (MP.end - performance.now()) / 1000) }); }
   if (typo(s.q, g)) { $("mGuess").value = answerTo(s.q, g); $("mHint").textContent = `Did you mean ${$("mGuess").value}? Press Enter again.`; return sfx.close(); }
   $("mHint").textContent = "Not it. Try again!"; $("mGuess").select(); sfx.wrong(); shake(); act({ t: "guess", g });
 };
