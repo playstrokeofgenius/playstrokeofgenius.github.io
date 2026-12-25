@@ -214,6 +214,7 @@ geo: `
 2|Which U.S. state is this?|Louisiana|map-louisiana
 2|Which U.S. state is this?|Oklahoma|map-oklahoma
 5|Which European country has a town called Hell that freezes over most winters?|Norway
+3|Which state has a city called North Pole, where letters to Santa get answered?|Alaska
 `,
 sci: `
 1|What do you call an animal that only eats plants?|herbivore/vegetarian/vegan
@@ -382,6 +383,7 @@ sci: `
 5|What is this desk toy called?|Newton's cradle|thing-newtonscradle
 3|What is this?|protractor|thing-protractor
 3|What does the "SPF" on sunscreen stand for?|sun protection factor/sunburn protection factor
+3|How many sides does a snowflake usually have?|6
 `,
 ani: `
 2|What is a group of lions called?|Pride
@@ -527,6 +529,7 @@ ani: `
 4|Which animal's droppings come out shaped like cubes?|wombat/wombats
 4|Besides the echidna, what is the only mammal that lays eggs?|platypus/duck-billed platypus
 4|Which bird has eyes bigger than its brain?|ostrich/ostriches
+3|What bird is in the pear tree in "The Twelve Days of Christmas"?|partridge
 `,
 his: `
 1|Who was the first president of the United States?|(George) Washington
@@ -670,6 +673,7 @@ his: `
 5|Which scientist was offered the presidency of Israel in 1952?|(Albert) Einstein
 3|What is this tool a judge uses called?|gavel|thing-gavel
 5|Which country was the first to give women the vote, in 1893?|New Zealand
+3|Which general crossed the icy Delaware River on Christmas night in 1776?|(George) Washington
 `,
 wrd: `
 1|Finish the phrase: "The early bird catches the..."|Worm
@@ -874,6 +878,7 @@ wrd: `
 5|What is the only number whose letters are in reverse alphabetical order when spelled out?|1
 5|What is this symbol called?|pilcrow/paragraph sign/paragraph mark/paragraph symbol|thing-pilcrow
 2|What does the "DR" in "TL;DR" stand for?|didn't read/did not read/don't read
+2|What does the X in "Xmas" stand for?|Christ/Jesus Christ/cross/the cross/a cross/chi/Greek letter chi/Jesus
 `,
 fod: `
 1|What are French fries made from?|potatoes/potato
@@ -1018,6 +1023,7 @@ fod: `
 3|What bean is tofu made from?|soybean/soy/soybeans/soya/soya bean
 4|What drink is matcha a powdered kind of?|(green) tea
 3|Which candy is named after two men, Mars and Murrie?|M&M's/M&M/M and M's/M and Ms
+3|What fast food chain is a Christmas tradition in Japan?|KFC/Kentucky Fried Chicken/Kentucky
 `,
 scr: `
 1|What kind of fish is Nemo?|clownfish/clown fish/clown
@@ -1155,6 +1161,7 @@ scr: `
 5|Which candy did E.T. eat after M&M's turned the movie down?|Reese's (Pieces)
 3|What subject did Walter White teach in Breaking Bad?|chemistry
 3|Which streaming service started out mailing DVDs to people?|Netflix
+3|In Elf, the four main food groups are candy, candy canes, candy corn and what?|syrup/maple syrup
 `,
 mus: `
 1|How many strings does a standard guitar have?|6
@@ -1282,6 +1289,7 @@ mus: `
 4|What is this symbol called?|treble clef/G clef|thing-trebleclef
 3|Which rapper's real name is Aubrey Graham?|Drake
 5|Which band was first called Kara's Flowers?|Maroon 5/Maroon Five
+4|What was the first song played in space?|Jingle Bells
 `,
 spo: `
 1|How many points is a basketball free throw worth?|1
@@ -1429,6 +1437,7 @@ spo: `
 2|What did the first basketball players shoot the ball into?|peach baskets/peach basket/a peach basket/baskets/fruit baskets
 4|What is this climbing clip called?|carabiner/karabiner|thing-carabiner
 4|What do the five Olympic rings stand for?|(the) continents/five continents/parts of the world
+2|Which streaming service started showing NFL games on Christmas Day in 2024?|Netflix
 `,
 brd: `
 1|Which company has a logo of golden arches?|McDonald's
@@ -1569,6 +1578,7 @@ brd: `
 3|What did Amazon sell when it first opened?|books
 4|Which app was first called Picaboo?|Snapchat/Snap
 4|Which company's first logo showed Isaac Newton sitting under a tree?|Apple
+5|What two words did the first text message say, in 1992?|Merry Christmas
 `,
 hom: `
 1|What do you use to boil water for tea?|kettle/tea kettle/pot/teapot/tea pot
@@ -1740,6 +1750,7 @@ hom: `
 4|What is this?|weather vane/weathervane/wind vane/weathercock/weather cock|thing-weathervane
 2|What is this?|lava lamp|thing-lavalamp
 2|What is this?|hourglass/sand timer/sandglass/egg timer|thing-hourglass
+5|What shiny, stringy tree decoration was once made of real silver?|tinsel
 `,
 art: `
 1|Who wrote Romeo and Juliet?|(William) Shakespeare
@@ -1866,6 +1877,7 @@ art: `
 4|In the novel 1984, what is the number of the torture room?|101/Room 101
 4|In the original book, what color are Dorothy's magic shoes in Oz?|silver
 5|What food did people use to erase pencil marks before rubber erasers?|bread/bread crumbs/breadcrumbs
+2|What town does the Grinch steal Christmas from?|Whoville/Who-ville/Who ville
 `,
 gam: `
 1|What color is Pac-Man?|yellow

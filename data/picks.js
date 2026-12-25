@@ -121,6 +121,20 @@ const PICKED = {
    "h9lt8r",
    "1s53d90",
    "cvev87"
+  ],
+  "2026-12-25": [
+   "n4qzc3",
+   "svuusp",
+   "ii21sw",
+   "1dj9f8",
+   "1ubzvxn",
+   "117lfrv",
+   "ujh48w",
+   "1jr3esl",
+   "15sj38m",
+   "1mezdz2",
+   "1h0kz2y",
+   "1j9o13y"
   ]
  },
  "dealt": [
@@ -159,8 +173,7 @@ const PICKED = {
   "18o20ec:3 1mvz8qx:3 tfhohn:3 ok261q:3 3a7b13:4 1u87e5z:4 1jj6am5:4 g8h7rq:4 tsrnbg:4 4rbhqk:4 tz8d8t:4 96azqv:5 1qi0rww:5 109i2tg:4 nsbb76:5",
   "16tkjol:2 1h21vmr:3 1dqksih:3 10tkbss:4 jd4196:2 1kp4yr9:3 1lfomjp:3 15b4q4l:5 2b36e7:3 hh8xhz:4 14hyewe:4 mznfh8:5",
   "vvy88i:3 132y2n7:3 s5adwd:4 vm7xx1:5 1qmfoky:3 1u5o8hf:5 1s8lqvn:3 onpw0v:4 kjya65:4 1g85zcp:2 1kcd9ha:3 1gjvrra:4",
-  "1j2ha2k:2 1qfqg5k:3 1mlzct3:3 1v1uaex:2 cd1oz5:4 oc25yo:4 1qrs8r8:4 a286z2:3 1j7z9xt:3 jejc43:5 ojmz9v:4 argoi1:5",
-  "1ourbz0:4 1167s33:4 vzilyt:3 1eaaxtn:4 19vew2e:3 p0nntm:2 13vbx46:3 tztpus:5 19yy90l:3 erkk34:4 1m1o9p2:5 c8o9th:3"
+  "1j2ha2k:2 1qfqg5k:3 1mlzct3:3 1v1uaex:2 cd1oz5:4 oc25yo:4 1qrs8r8:4 a286z2:3 1j7z9xt:3 jejc43:5 ojmz9v:4 argoi1:5"
  ],
  "first": [
   "13vbx46",

@@ -127,7 +127,7 @@ const GAP = 13;
 const REPLACED = { 34: ["1hmzir6", "531rst", "xfdckz", "jekrcz", "s398r7", "tr5mjg", "1vly3pk", "32k6bl", "12carit", "13lfc1j", "139jkqi", "14q99yu", "1moug0x", "i7rsik", "10c0ky2"], 35: ["vqbgq2", "tu076p", "19l4d1n", "alsir8", "12wrtwy", "7wicg1", "hjmqra", "1qfzm5a", "ls3t1l", "12zxq2d", "ferajj", "ggniz3",
   "otswjj", "1c8xufi", "103sl9n", "13ehscr", "1x6nxw0", "ctvmw0", "1bxac2p", "1f9vkcp", "7pobqi", "u1pkw", "16i1gmb", "yvbp1k", "ig2swy", "wo7eb2", "zfqird"] /* the second line: turned down while choosing day 35, so they wait two weeks too */,
   37: ["1ourbz0", "1167s33", "vzilyt", "1eaaxtn", "19vew2e", "p0nntm", "13vbx46", "tztpus", "19yy90l", "erkk34", "1m1o9p2", "c8o9th"] /* Christmas had started in the earliest time zones when its 12 were set by hand */ };
-const BY_HAND = new Set(["1kp4yr9"]); // written for one hand-set day. Never drawn for another daily, so adding it moves no other day
+const BY_HAND = new Set(["1kp4yr9", "n4qzc3", "svuusp", "ii21sw", "1dj9f8", "1ubzvxn", "117lfrv", "ujh48w", "1jr3esl", "15sj38m", "1mezdz2", "1h0kz2y", "1j9o13y"]); // written for one hand-set day (the rest are for Christmas 2026). Never drawn for another daily, so adding it moves no other day
 // ---- the set formula, from this day on. Every daily asks the 12 categories in this order. What changes is how hard each one is:
 // one day has easy sports and hard science, another the reverse. The whole day still holds the number of easy, medium, hard and brutal questions that WAVES gives that weekday
 const SET_FROM = 35, ORDER = [["geo"], ["fod"], ["scr"], ["sci"], ["spo"], ["wrd"], ["ani"], ["mus"], ["his"], ["brd", "gam"], ["hom"], ["art"]]; // two in one slot take turns
