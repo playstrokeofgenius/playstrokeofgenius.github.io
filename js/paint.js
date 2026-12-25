@@ -64,7 +64,7 @@ const strokeAt=(x,r,t,sp)=>A.starry.d[(20+(r*1.35|0)%60)*W+104+mir(x*.45-t*sp,11
 const palFor=(style,x,t)=>style==='gold'?PAL.gold:style==='grey'?PAL.grey:style===5||style==='rain'?PAL.rain[mod((x/170-t*.35)*HUES|0,HUES)]:PAL[style];
 function host(t,x0,y0,mouth,mood,e){                                               // mouth: -9 shut .. +8 scream
   const a=A.host,hop=mood==='happy'&&e<.9?-Math.abs(Math.sin(e*7))*6*(1-e/.9):0,shk=mood==='sad'&&e<.7?Math.sin(e*45)*3*(1-e/.7):0,br=Math.sin(t*2)>.2?1:0,mh=14+mouth,eb=37+mh;
-  x0=Math.round(x0+shk);y0=Math.round(y0+hop);const shut=mod(t,3.1)<.13;
+  x0=Math.round(x0+shk);y0=Math.round(y0+hop);host.at=[x0,y0+br,mouth];const shut=mod(t,3.1)<.13;
   for(let y=0;y<72-br;y++){for(let x=0;x<72;x++){let v=y;
       const near=x>27&&x<50;if(near&&y>=37)v=y<eb?37+(y-37)/mh*14:y<69?51+(y-eb)/(69-eb)*18:y;
       const c=a.d[(v|0)*72+x];if(c!==255)px(x0+x,y0+y+br,a.p[c])}}

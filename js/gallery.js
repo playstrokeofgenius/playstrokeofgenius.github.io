@@ -24,12 +24,13 @@ function hangPainting() {
 
 // ---- the pop-up. First tap opens the real painting. The next tap turns it to pixels, in a wave that starts where you tapped.
 let popAt = 0, popPixel = false, popRun = 0, art = null;
-const popWords = () => { const [, title] = PAINTINGS[popAt]; $("popSwap").textContent = popPixel ? "Bring back the paint" : "Pixelate it"; $("popHint").textContent = popPixel ? "Tap the painting to bring it back" : "Tap the painting to pixelate it"; $("popArt").setAttribute("aria-label", `${title}, ${popPixel ? "pixel version" : "the real painting"}`); };
+const popWords = () => $("popArt").setAttribute("aria-label", `${PAINTINGS[popAt][1]}, ${popPixel ? "pixel version. Bring back the paint" : "the real painting. Turn it to pixels"}`);
 async function showPainting(n) {
   popAt = (n + N_P) % N_P; popPixel = false; const [k, title, artist, year, place] = PAINTINGS[popAt], run = ++popRun, c = $("popArt"), x = c.getContext("2d");
-  $("popText").innerHTML = `<h2>${esc(title)}</h2><p>${esc(artist)}, ${year}<br>${esc(place)}</p>`; popWords(); art = null;
-  let real, px; try { [real, px] = await Promise.all([pic(`images/paintings/${k}.jpg`), pic(`images/paintings/${k}-px.png`)]); } catch { if (run === popRun) $("popHint").textContent = "The painting did not load. Close this and tap it again."; return; }
-  if (run !== popRun) return; const w = px.naturalWidth, h = px.naturalHeight, s = Math.max(3, Math.round(640 / Math.max(w, h))); c.width = w * s; c.height = h * s; x.drawImage(real, 0, 0, c.width, c.height);
+  $("popText").innerHTML = `<h2>${esc(title)}</h2><p>${esc(artist)}, ${year}. <span>${esc(place)}</span></p>`; popWords(); art = null;
+  let real, px; try { [real, px] = await Promise.all([pic(`images/paintings/${k}.jpg`), pic(`images/paintings/${k}-px.png`)]); } catch { if (run === popRun) $("popText").innerHTML = "<p>The painting did not load. Close this and tap it again.</p>"; return; }
+  if (run !== popRun) return; const w = px.naturalWidth, h = px.naturalHeight, fit = Math.min(innerWidth, innerHeight * w / h) * Math.min(2, devicePixelRatio || 1), s = Math.max(6, Math.min(10, Math.round(fit / w))); c.width = w * s; c.height = h * s; c.style.setProperty("--r", w / h); // sharp at the size it's shown
+  x.drawImage(real, 0, 0, c.width, c.height);
   const small = document.createElement("canvas"); small.width = w; small.height = h; const sx = small.getContext("2d", { willReadFrequently: true }); sx.drawImage(px, 0, 0); art = { real, px, w, h, s, small, sx, base: sx.getImageData(0, 0, w, h) };
 }
 // every 4 by 4 patch of pixels takes its turn: it swells into one flat block of color, splits into four, then settles
@@ -59,8 +60,8 @@ function shimmer(run) {
     sx.putImageData(out, 0, 0); x.imageSmoothingEnabled = false; x.drawImage(small, 0, 0, w * s, h * s);
   })(t0);
 }
-$("hung").onclick = () => { $("popup").showModal(); showPainting(ofDay()); $("popSwap").focus({ preventScroll: true }); };
-$("popSwap").onclick = () => pixelate();
+$("hung").onclick = () => { $("popup").showModal(); showPainting(ofDay()); $("popClose").focus({ preventScroll: true }); };
+$("popArt").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pixelate(); } };
 $("popArt").onclick = e => { const r = $("popArt").getBoundingClientRect(); pixelate((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
 $("popClose").onclick = () => $("popup").close(); $("popup").onclick = e => { if (e.target === $("popup")) $("popup").close(); };
 $("popup").addEventListener("close", () => { popRun++; });
